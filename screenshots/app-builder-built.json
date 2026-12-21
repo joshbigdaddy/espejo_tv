@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Espejo TV",
+      "hasCanvas": false,
+      "bodyTextLen": 2001,
+      "bodyTextHash": "6aded59b506cd3961e660748e96dab7120a12577816c822652b5d62670d46c3a",
+      "bodyTextPrefix": "Espejo TV Gratis · sin anuncios APK ANDROID 7 O SUPERIOR Tu pant",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Espejo TV",
+      "hasCanvas": false,
+      "bodyTextLen": 2001,
+      "bodyTextHash": "6aded59b506cd3961e660748e96dab7120a12577816c822652b5d62670d46c3a",
+      "bodyTextPrefix": "Espejo TV Gratis · sin anuncios APK ANDROID 7 O SUPERIOR Tu pant",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

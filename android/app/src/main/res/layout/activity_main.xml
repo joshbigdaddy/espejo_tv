@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ESPEJO TV"
+            android:textColor="@color/primary"
+            android:textSize="12sp"
+            android:letterSpacing="0.16"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Tu pantalla en la tele, sin volver a comprimirla."
+            android:textColor="@color/fg"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Miracast usa el codificador de hardware del móvil. Esta app no mete la imagen en una segunda cola."
+            android:textColor="@color/muted"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/statusTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Sin conexión"
+                android:textColor="@color/fg"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statusDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Busca el televisor o abre la proyección del sistema."
+                android:textColor="@color/muted"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/networkLine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textColor="@color/fg"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/warningLine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/warn"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Miracast del sistema" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="La vía con mejor calidad y menos latencia. Es la misma que Smart View, Screen Mirroring o Proyectar: H.264 por hardware, directo al televisor." />
+
+        <Button
+            android:id="@+id/btnSystem"
+            style="@style/BtnPrimary"
+            android:text="Abrir proyección del sistema" />
+
+        <Button
+            android:id="@+id/btnScan"
+            style="@style/BtnSecondary"
+            android:text="Buscar televisores" />
+
+        <Button
+            android:id="@+id/btnDisconnect"
+            style="@style/BtnSecondary"
+            android:text="Desconectar Miracast" />
+
+        <LinearLayout
+            android:id="@+id/deviceList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/emptyDevices"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Si la lista sale vacía, Android no deja elegir la tele desde una app. El botón de arriba abre el panel donde sí aparece." />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fire TV y Android TV" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Si el Fire TV tiene «duplicación de pantalla» activada, usa Miracast del sistema. Si no sale, instala este mismo APK en el televisor, ábrelo como receptor e inicia la transmisión directa. Va en H.264 de hardware, 30 fps, sin búfer de reproducción." />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnNitido"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:minHeight="52dp"
+                android:text="Nítido 1080p"
+                android:textAllCaps="false"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnFluido"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:minHeight="52dp"
+                android:text="Compatible 720p"
+                android:textAllCaps="false"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/qualityHint"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <LinearLayout
+            android:id="@+id/directList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <EditText
+            android:id="@+id/ipInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_field"
+            android:hint="IP del televisor"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:padding="14dp"
+            android:textColor="@color/fg"
+            android:textColorHint="@color/muted"
+            android:textSize="16sp" />
+
+        <EditText
+            android:id="@+id/portInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_field"
+            android:hint="Puerto"
+            android:importantForAutofill="no"
+            android:inputType="number"
+            android:padding="14dp"
+            android:text="47910"
+            android:textColor="@color/fg"
+            android:textColorHint="@color/muted"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btnConnectIp"
+            style="@style/BtnPrimary"
+            android:text="Compartir pantalla con esta IP" />
+
+        <Button
+            android:id="@+id/btnStopStream"
+            style="@style/BtnSecondary"
+            android:text="Detener transmisión directa" />
+
+        <Button
+            android:id="@+id/btnReceiver"
+            style="@style/BtnSecondary"
+            android:text="Usar este aparato como televisor" />
+
+        <Button
+            android:id="@+id/btnChart"
+            style="@style/BtnSecondary"
+            android:text="Carta de ajuste" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Antes de conectar" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Misma Wi-Fi, a poder ser 5 GHz. VPN apagada. En el Fire TV: Ajustes, Pantalla y sonidos, Activar duplicación de pantalla. En Samsung o LG: modo Screen Mirroring o Miracast. Los Pixel no traen Miracast: en ese caso solo funciona la transmisión directa a un Fire TV o Android TV con esta app." />
+    </LinearLayout>
+</ScrollView>
