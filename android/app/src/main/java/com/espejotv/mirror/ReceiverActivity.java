@@ -24,10 +24,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.DataInputStream;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 
 /** Receptor a pantalla completa. Pensado para Fire TV, Android TV o un segundo móvil. */
 public class ReceiverActivity extends Activity implements SurfaceHolder.Callback {
@@ -144,6 +148,7 @@ public class ReceiverActivity extends Activity implements SurfaceHolder.Callback
         server = socket;
         boundPort = socket.getLocalPort();
         publish(boundPort);
+        startBeacon();
         postWaiting();
         while (alive) {
             try {
@@ -162,6 +167,35 @@ public class ReceiverActivity extends Activity implements SurfaceHolder.Callback
                 if (alive) Log.w(TAG, "accept", error);
             }
         }
+    }
+
+    private void startBeacon() {
+        Thread beacon = new Thread(new Runnable() {
+            @Override public void run() {
+                DatagramSocket socket = null;
+                try {
+                    socket = new DatagramSocket();
+                    socket.setBroadcast(true);
+                    byte[] msg = ("ESPEJO1\nEspejo TV\n" + boundPort + "\n").getBytes(StandardCharsets.UTF_8);
+                    while (alive) {
+                        try {
+                            socket.send(new DatagramPacket(msg, msg.length, InetAddress.getByName("255.255.255.255"), LanFinder.BEACON_PORT));
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException ignored) {
+                            return;
+                        }
+                    }
+                } catch (Exception error) {
+                    Log.w(TAG, "beacon", error);
+                } finally {
+                    if (socket != null) socket.close();
+                }
+            }
+        }, "espejo-beacon");
+        beacon.start();
     }
 
     private void postWaiting() {
@@ -196,7 +230,12 @@ public class ReceiverActivity extends Activity implements SurfaceHolder.Callback
     }
 
     private void publish(int port) {
-        nsd = (NsdManager) getSystemService(NSD_SERVICE);
+        try {
+            nsd = (NsdManager) getSystemService(NSD_SERVICE);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "nsd", error);
+            return;
+        }
         if (nsd == null) return;
         NsdServiceInfo info = new NsdServiceInfo();
         info.setServiceName("EspejoTV");

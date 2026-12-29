@@ -1,0 +1,48 @@
+ERROR - haz captura o copia este texto
+
+Android 17 (API 37) Pixel 9
+Hilo: main
+
+java.lang.RuntimeException: Unable to start activity ComponentInfo{com.espejotv.mirror.diag/com.espejotv.mirror.MainActivity}
+	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4779)
+	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:4978)
+	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:224)
+	at android.app.servertransaction.TransactionExecutor.executeNonLifecycleItem(TransactionExecutor.java:133)
+	at android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:103)
+	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:80)
+	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2942)
+	at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+	at android.os.Handler.dispatchMessage(Handler.java:126)
+	at android.os.Looper.loopOnce(Looper.java:285)
+	at android.os.Looper.loop(Looper.java:390)
+	at android.app.ActivityThread.main(ActivityThread.java:9884)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:906)
+Caused by: java.lang.SecurityException: NsdService: Neither user 10360 nor current process has android.permission.INTERNET.
+	at android.os.Parcel.createExceptionOrNull(Parcel.java:3376)
+	at android.os.Parcel.createException(Parcel.java:3360)
+	at android.os.Parcel.readException(Parcel.java:3343)
+	at android.os.Parcel.readException(Parcel.java:3287)
+	at android.net.nsd.INsdManager$Stub$Proxy.connect(INsdManager.java:132)
+	at android.net.nsd.NsdManager.<init>(NsdManager.java:1152)
+	at android.net.ConnectivityFrameworkInitializerTiramisu.lambda$registerServiceWrappers$0(ConnectivityFrameworkInitializerTiramisu.java:54)
+	at android.net.ConnectivityFrameworkInitializerTiramisu$$ExternalSyntheticLambda0.createService(D8$$SyntheticClass:0)
+	at android.app.SystemServiceRegistry$178.createService(SystemServiceRegistry.java:2786)
+	at android.app.SystemServiceRegistry$CachedServiceFetcher.getService(SystemServiceRegistry.java:2916)
+	at android.app.SystemServiceRegistry.getSystemService(SystemServiceRegistry.java:2446)
+	at android.app.ContextImpl.getSystemService(ContextImpl.java:2627)
+	at android.view.ContextThemeWrapper.getSystemService(ContextThemeWrapper.java:204)
+	at android.app.Activity.getSystemService(Activity.java:8097)
+	at com.espejotv.mirror.MainActivity.onCreate(MainActivity.java:104)
+	at android.app.Activity.performCreate(Activity.java:9356)
+	at android.app.Activity.performCreate(Activity.java:9334)
+	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1566)
+	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4763)
+	... 14 more
+Caused by: android.os.RemoteException: Remote stack trace:
+	at android.app.ContextImpl.enforce(ContextImpl.java:2758)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2789)
+	at android.net.connectivity.com.android.server.NsdService.connect(NsdService.java:3480)
+	at android.net.nsd.INsdManager$Stub.onTransact(INsdManager.java:94)
+	at android.os.Binder.execTransactInternal(Binder.java:1342)

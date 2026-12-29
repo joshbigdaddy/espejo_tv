@@ -49,13 +49,13 @@ function Home() {
             Descargar Espejo TV
           </a>
           <p className="text-sm leading-relaxed text-muted">
-            Un solo archivo. Se instala en el móvil y, si hace falta, en el Fire TV.
+            Versión 1.0.5. Un archivo .apk. Si el móvil lo guarda como .zip, renómbralo a EspejoTV.apk antes de abrirlo.
           </p>
         </div>
       </section>
 
       <section className="mt-10 grid gap-3 sm:grid-cols-3">
-        <Info icon={<Cast size={18} />} title="Miracast nativo" text="Misma ruta que Proyectar o Smart View. Hardware, sin recodificar." />
+        <Info icon={<Cast size={18} />} title="Búsqueda Miracast" text="Wi-Fi Direct, el protocolo de Miracast. Google Cast queda en una lista aparte." />
         <Info icon={<Wifi size={18} />} title="Fire TV directo" text="Si la tele no sale en la lista, el mismo APK recibe H.264 a 30 fps." />
         <Info icon={<Gauge size={18} />} title="Nítido, no más lento" text="1080p y unos 14 Mb/s. Sin fotogramas B y sin búfer de reproducción." />
       </section>
@@ -94,11 +94,11 @@ function Home() {
       <section className="mt-8 rounded-2xl border border-line p-5">
         <h2 className="font-display text-xl font-bold">Lo que Android no deja hacer</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          El protocolo Miracast está reservado al sistema. En muchos móviles (sobre todo Pixel) una app
-          normal no puede negociarlo por su cuenta. Por eso el botón principal abre la proyección del
-          sistema: es la conexión de verdad, con la mejor calidad. La transmisión directa cubre Fire TV
-          y Android TV cuando instalas este receptor. Samsung, LG, Sony o TCL en modo Screen Mirroring
-          se enlazan por el panel del sistema, no hace falta instalar nada en la tele.
+          La búsqueda se repite sola mientras la app está abierta. Al conectar, Espejo TV busca la IP
+          del televisor en el enlace Wi-Fi Direct y, si hace falta, prueba el puerto Miracast. La
+          conexión por IP usa la dirección que muestra el receptor (puedes escribir IP:puerto) y sale
+          por la Wi-Fi, no por los datos móviles. Los ajustes de imagen —resolución, Mb/s, fps, clave
+          y perfil— son los que usa esa transmisión.
         </p>
       </section>
     </main>
@@ -118,9 +118,10 @@ function Info({ icon, title, text }: { icon: ReactNode; title: string; text: str
 function PhoneSteps() {
   const steps = [
     "Descarga el APK y ábrelo. Si Android avisa, permite instalar apps de este origen.",
-    "Acepta dispositivos cercanos o ubicación: el sistema lo exige para buscar pantallas. No se guarda.",
-    "Pulsa «Abrir proyección del sistema» y elige la tele. Si aparece en la lista de Espejo TV, conéctala desde ahí.",
-    "Para comprobar la nitidez, abre la carta de ajuste con el espejo ya activo.",
+    "Acepta dispositivos cercanos. No se guarda tu posición.",
+    "Pon la tele en Screen Mirroring o recepción Miracast y pulsa «Buscar televisores Miracast».",
+    "Elige la tele de esa lista. Google Cast, si aparece, está en un bloque aparte y no es Miracast.",
+    "Los ajustes de búsqueda dejan ver equipos sin marca, repetir el barrido y usar 5 GHz.",
   ];
   return <Steps items={steps} />;
 }

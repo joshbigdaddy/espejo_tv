@@ -23,10 +23,12 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.net.InetAddress;
+import java.net.Socket;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
@@ -34,11 +36,17 @@ public class MainActivity extends Activity {
     private static final int REQ_CAPTURE = 42;
     private static final String PREFS = "espejo";
 
+    private static final int MODE_TCP = 0;
+    private static final int MODE_DLNA = 1;
+    private static final int MODE_WFD = 2;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ArrayList<NsdServiceInfo> resolveQueue = new ArrayList<NsdServiceInfo>();
     private final ArrayList<DirectHit> directs = new ArrayList<DirectHit>();
+    private final ArrayList<MiracastFinder.Peer> peers = new ArrayList<MiracastFinder.Peer>();
 
     private SystemMirror systemMirror;
+    private MiracastFinder finder;
     private MediaRouter router;
     private DisplayManager displayManager;
     private NsdManager nsd;
@@ -49,8 +57,14 @@ public class MainActivity extends Activity {
     private boolean resolving;
     private boolean discovering;
     private boolean polling;
+    private final ArrayList<LanFinder.Hit> lanHits = new ArrayList<LanFinder.Hit>();
+    private LanFinder lanFinder;
+    private int pendingMode = MODE_TCP;
+    private String pendingControl;
+    private String pendingLocal;
     private String pendingHost;
     private int pendingPort = Protocol.DEFAULT_PORT;
+    private boolean searching;
 
     private TextView statusTitle;
     private TextView statusDetail;
@@ -60,10 +74,37 @@ public class MainActivity extends Activity {
     private TextView qualityHint;
     private LinearLayout deviceList;
     private LinearLayout directList;
+    private LinearLayout castList;
+    private TextView castHeader;
+    private Switch switchPlain;
+    private Switch switchKeep;
+    private Switch switchFive;
     private EditText ipInput;
     private EditText portInput;
     private Button btnNitido;
     private Button btnFluido;
+    private Button btnRate8;
+    private Button btnRate14;
+    private Button btnRate20;
+    private Button btnFps30;
+    private Button btnFps60;
+    private Button btn1440;
+    private Button btnRate4;
+    private Button btnKey1;
+    private Button btnKey2;
+    private Switch switchHigh;
+    private Switch switchLatency;
+    private Switch switchRange;
+    private TextView phoneIp;
+    private TextView configValues;
+    private TextView ipStatus;
+    private Button btnRate30;
+    private Button btnKey0;
+    private Button btnProfBase;
+    private Button btnProfMain;
+    private Button btnProfHigh;
+    private String stickyError;
+    private long quietUntil;
 
     private final Runnable poll = new Runnable() {
         @Override
@@ -99,9 +140,57 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         systemMirror = new SystemMirror(this);
+        finder = new MiracastFinder(this, new MiracastFinder.Callback() {
+            @Override public void onStatus(final String message) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (!StreamService.running) statusDetail.setText(message);
+                    }
+                });
+            }
+
+            @Override public void onPeers(final ArrayList<MiracastFinder.Peer> found) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        peers.clear();
+                        peers.addAll(found);
+                        refreshDevices();
+                    }
+                });
+            }
+
+            @Override public void onLinked(final String sinkIp, final int rtspPort, final String localIp) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        pendingMode = MODE_WFD;
+                        pendingLocal = localIp;
+                        statusTitle.setText("Enlace Miracast");
+                        statusDetail.setText("Acepta la captura para enviar la imagen a " + sinkIp);
+                        askCapture(sinkIp, rtspPort);
+                    }
+                });
+            }
+
+            @Override public void onError(final String message) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        stickyError = message;
+                        warningLine.setVisibility(View.VISIBLE);
+                        warningLine.setText(message);
+                        statusTitle.setText("Sin conexión");
+                        statusDetail.setText(message);
+                        toast(message);
+                    }
+                });
+            }
+        });
         router = (MediaRouter) getSystemService(Context.MEDIA_ROUTER_SERVICE);
         displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
-        nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
+        try {
+            nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
+        } catch (RuntimeException ignored) {
+            nsd = null;
+        }
 
         statusTitle = findViewById(R.id.statusTitle);
         statusDetail = findViewById(R.id.statusDetail);
@@ -109,12 +198,37 @@ public class MainActivity extends Activity {
         warningLine = findViewById(R.id.warningLine);
         emptyDevices = findViewById(R.id.emptyDevices);
         qualityHint = findViewById(R.id.qualityHint);
+        phoneIp = findViewById(R.id.phoneIp);
         deviceList = findViewById(R.id.deviceList);
         directList = findViewById(R.id.directList);
+        castList = findViewById(R.id.castList);
+        castHeader = findViewById(R.id.castHeader);
+        switchPlain = findViewById(R.id.switchPlain);
+        switchKeep = findViewById(R.id.switchKeep);
+        switchFive = findViewById(R.id.switchFive);
         ipInput = findViewById(R.id.ipInput);
         portInput = findViewById(R.id.portInput);
         btnNitido = findViewById(R.id.btnNitido);
         btnFluido = findViewById(R.id.btnFluido);
+        btnRate8 = findViewById(R.id.btnRate8);
+        btnRate14 = findViewById(R.id.btnRate14);
+        btnRate20 = findViewById(R.id.btnRate20);
+        btnFps30 = findViewById(R.id.btnFps30);
+        btnFps60 = findViewById(R.id.btnFps60);
+        btn1440 = findViewById(R.id.btn1440);
+        btnRate4 = findViewById(R.id.btnRate4);
+        btnKey1 = findViewById(R.id.btnKey1);
+        btnKey2 = findViewById(R.id.btnKey2);
+        switchHigh = findViewById(R.id.switchHigh);
+        switchLatency = findViewById(R.id.switchLatency);
+        switchRange = findViewById(R.id.switchRange);
+        configValues = findViewById(R.id.configValues);
+        ipStatus = findViewById(R.id.ipStatus);
+        btnRate30 = findViewById(R.id.btnRate30);
+        btnKey0 = findViewById(R.id.btnKey0);
+        btnProfBase = findViewById(R.id.btnProfBase);
+        btnProfMain = findViewById(R.id.btnProfMain);
+        btnProfHigh = findViewById(R.id.btnProfHigh);
 
         findViewById(R.id.btnSystem).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openSystemCast(); }
@@ -145,13 +259,141 @@ public class MainActivity extends Activity {
             }
         });
         btnNitido.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { setNitido(true); }
+            @Override public void onClick(View v) { setImage(1920, bitrate(), fps()); }
         });
         btnFluido.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { setNitido(false); }
+            @Override public void onClick(View v) { setImage(1280, bitrate(), fps()); }
         });
-        setNitido(prefs.getBoolean("nitido", true));
+        btn1440.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(2560, bitrate(), fps()); }
+        });
+        btnRate4.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), 4_000_000, fps()); }
+        });
+        btnRate8.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), 8_000_000, fps()); }
+        });
+        btnRate14.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), 14_000_000, fps()); }
+        });
+        btnRate20.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), 20_000_000, fps()); }
+        });
+        btnFps30.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), bitrate(), 30); }
+        });
+        btnFps60.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), bitrate(), 60); }
+        });
+        btnKey1.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setGop(1); }
+        });
+        btnKey2.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setGop(2); }
+        });
+        btnKey0.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setGop(0); }
+        });
+        btnRate30.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setImage(longSide(), 30_000_000, fps()); }
+        });
+        btnProfBase.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setProfile(0); }
+        });
+        btnProfMain.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setProfile(1); }
+        });
+        btnProfHigh.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setProfile(2); }
+        });
+        switchHigh.setChecked(prefs.getInt("profile", prefs.getBoolean("high", true) ? 2 : 0) >= 2);
+        switchHigh.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
+                if (checked && profile() >= 2) return;
+                if (!checked && profile() < 2) return;
+                setProfile(checked ? 2 : 0);
+            }
+        });
+        switchLatency.setChecked(prefs.getBoolean("lowlat", true));
+        switchLatency.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
+                prefs.edit().putBoolean("lowlat", checked).apply();
+                paintImage();
+            }
+        });
+        switchRange.setChecked(prefs.getBoolean("fullrange", true));
+        switchRange.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
+                prefs.edit().putBoolean("fullrange", checked).apply();
+                paintImage();
+            }
+        });
+        if (!prefs.contains("longSide")) setImage(1920, 14_000_000, 30);
+        else paintImage();
+        lanFinder = new LanFinder(this, new LanFinder.Callback() {
+            @Override public void onHit(final LanFinder.Hit hit) {
+                handler.post(new Runnable() {
+                    @Override public void run() { addLanHit(hit); }
+                });
+            }
+            @Override public void onStatus(final String message) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (!StreamService.running && !MiracastService.running) statusDetail.setText(message);
+                    }
+                });
+            }
+        });
+        switchPlain.setChecked(prefs.getBoolean("plain", true));
+        switchKeep.setChecked(prefs.getBoolean("keep", true));
+        switchFive.setChecked(prefs.getBoolean("five", true));
+        applySearchSettings();
+        paintImage();
+        switchPlain.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
+                prefs.edit().putBoolean("plain", checked).apply();
+                applySearchSettings();
+                finder.rescan();
+                paintImage();
+            }
+        });
+        switchKeep.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
+                prefs.edit().putBoolean("keep", checked).apply();
+                handler.removeCallbacks(rescan);
+                if (checked && hasScanPermission()) handler.postDelayed(rescan, 4000);
+                paintImage();
+            }
+        });
+        switchFive.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
+                prefs.edit().putBoolean("five", checked).apply();
+                applySearchSettings();
+                finder.rescan();
+                paintImage();
+            }
+        });
         holdWifi();
+    }
+
+    private final Runnable rescan = new Runnable() {
+        @Override public void run() {
+            if (!prefs.getBoolean("keep", true)) return;
+            if (quiet() || StreamService.running || MiracastService.running) {
+                handler.postDelayed(this, 4000);
+                return;
+            }
+            if (finder != null) finder.poke();
+            systemMirror.startScan();
+            if (lanFinder != null) lanFinder.start();
+            if (!discovering) startDiscovery();
+            handler.postDelayed(this, 8000);
+        }
+    };
+
+    private void applySearchSettings() {
+        finder.setShowPlain(switchPlain.isChecked());
+        finder.setPreferFive(switchFive.isChecked());
     }
 
     @Override
@@ -160,17 +402,13 @@ public class MainActivity extends Activity {
         if (displayManager != null) displayManager.registerDisplayListener(displayListener, handler);
         if (router != null) {
             try {
-                router.addCallback(
-                        MediaRouter.ROUTE_TYPE_LIVE_VIDEO,
-                        routeCallback,
-                        MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN);
-            } catch (Exception ignored) {
                 router.addCallback(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, routeCallback);
+            } catch (Exception ignored) {
             }
         }
         polling = true;
         handler.post(poll);
-        if (hasScanPermission()) beginScan();
+        if (!quiet() && !StreamService.running && !MiracastService.running && hasScanPermission()) beginScan();
         refreshDevices();
     }
 
@@ -178,32 +416,138 @@ public class MainActivity extends Activity {
     protected void onStop() {
         polling = false;
         handler.removeCallbacks(poll);
+        handler.removeCallbacks(rescan);
         if (router != null) router.removeCallback(routeCallback);
         if (displayManager != null) displayManager.unregisterDisplayListener(displayListener);
-        systemMirror.stopScan();
-        stopDiscovery();
+        boolean hold = quiet() || (finder != null && finder.holdGroup()) || StreamService.running || MiracastService.running;
+        if (!hold) {
+            systemMirror.stopScan();
+            if (finder != null) finder.stop();
+            if (lanFinder != null) lanFinder.stop();
+            searching = false;
+        }
         super.onStop();
     }
 
     @Override
     protected void onDestroy() {
+        stopDiscovery();
         if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
         if (multicast != null && multicast.isHeld()) multicast.release();
+        if (finder != null) finder.release();
         super.onDestroy();
     }
 
     private void holdWifi() {
-        WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        if (wifi == null) return;
-        int mode = Build.VERSION.SDK_INT >= 29
-                ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-                : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-        wifiLock = wifi.createWifiLock(mode, "espejotv:ui");
-        wifiLock.setReferenceCounted(false);
-        wifiLock.acquire();
-        multicast = wifi.createMulticastLock("espejotv:find");
-        multicast.setReferenceCounted(false);
-        multicast.acquire();
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifi == null) return;
+            int mode = Build.VERSION.SDK_INT >= 29
+                    ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+            wifiLock = wifi.createWifiLock(mode, "espejotv:ui");
+            wifiLock.setReferenceCounted(false);
+            wifiLock.acquire();
+            multicast = wifi.createMulticastLock("espejotv:find");
+            multicast.setReferenceCounted(false);
+            multicast.acquire();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void setImage(int side, int rate, int frames) {
+        prefs.edit().putInt("longSide", side).putInt("bitrate", rate).putInt("fps", frames)
+                .putBoolean("nitido", side >= 1920 && rate >= 14_000_000).apply();
+        paintImage();
+    }
+
+    private void setGop(int seconds) {
+        prefs.edit().putInt("gop", seconds).apply();
+        paintImage();
+    }
+
+    private void setProfile(int profile) {
+        prefs.edit().putInt("profile", profile).putBoolean("high", profile >= 2).apply();
+        paintImage();
+    }
+
+    private int longSide() { return prefs.getInt("longSide", 1920); }
+    private int bitrate() { return prefs.getInt("bitrate", 14_000_000); }
+    private int fps() { return prefs.getInt("fps", 30); }
+    private int gop() { return prefs.getInt("gop", 1); }
+    private int profile() { return prefs.getInt("profile", prefs.getBoolean("high", true) ? 2 : 0); }
+    private boolean lowLat() { return prefs.getBoolean("lowlat", true); }
+    private boolean fullRange() { return prefs.getBoolean("fullrange", true); }
+
+    private boolean quiet() {
+        return System.currentTimeMillis() < quietUntil || (finder != null && finder.isConnecting());
+    }
+
+    private void paintImage() {
+        int side = longSide();
+        int rate = bitrate();
+        int frames = fps();
+        int key = gop();
+        int profile = profile();
+        boolean low = lowLat();
+        boolean range = fullRange();
+        mark(btnFluido, side <= 1280);
+        mark(btnNitido, side >= 1600 && side < 2500);
+        mark(btn1440, side >= 2500);
+        mark(btnRate4, rate <= 4_000_000);
+        mark(btnRate8, rate == 8_000_000);
+        mark(btnRate14, rate == 14_000_000);
+        mark(btnRate20, rate == 20_000_000);
+        mark(btnRate30, rate >= 30_000_000);
+        mark(btnFps30, frames != 60);
+        mark(btnFps60, frames == 60);
+        mark(btnKey0, key <= 0);
+        mark(btnKey1, key == 1);
+        mark(btnKey2, key >= 2);
+        mark(btnProfBase, profile <= 0);
+        mark(btnProfMain, profile == 1);
+        mark(btnProfHigh, profile >= 2);
+        if (switchHigh.isChecked() != (profile >= 2)) switchHigh.setChecked(profile >= 2);
+        String label = side >= 2500 ? "1440p" : side <= 1280 ? "720p" : "1080p";
+        String prof = profile <= 0 ? "Baseline" : profile == 1 ? "Main" : "High";
+        String keyText = key <= 0 ? "cada fotograma" : "cada " + key + " s";
+        configValues.setText("Configuración en uso\n"
+                + "Resolución: " + label + " (lado largo " + side + " px)\n"
+                + "Bitrate: " + (rate / 1_000_000) + " Mb/s constantes\n"
+                + "Fotogramas: " + frames + " fps\n"
+                + "Fotograma clave: " + keyText + "\n"
+                + "Perfil H.264: " + prof + "\n"
+                + "Baja latencia: " + (low ? "sí, sin fotogramas B" : "no") + "\n"
+                + "Rango de color: " + (range ? "completo" : "limitado") + "\n"
+                + "Búsqueda continua: " + (switchKeep.isChecked() ? "sí, se repite sola" : "no") + "\n"
+                + "Equipos sin marca Miracast: " + (switchPlain.isChecked() ? "sí" : "no") + "\n"
+                + "Preferir 5 GHz al enlazar: " + (switchFive.isChecked() ? "sí" : "no"));
+        qualityHint.setText("Al conectar se envía exactamente esto: " + label + " · "
+                + (rate / 1_000_000) + " Mb/s · " + frames + " fps · " + prof + ".");
+    }
+
+    private void mark(Button button, boolean on) {
+        button.setBackgroundResource(on ? R.drawable.bg_chip_on : R.drawable.bg_btn_secondary);
+        button.setTextColor(getColor(on ? R.color.ink : R.color.fg));
+    }
+
+    private void restartLan() {
+        if (lanFinder == null) return;
+        lanFinder.stop();
+        lanFinder.start();
+    }
+
+    private void addLanHit(LanFinder.Hit hit) {
+        for (int i = 0; i < lanHits.size(); i++) {
+            LanFinder.Hit old = lanHits.get(i);
+            if (old.host.equals(hit.host) && old.kind.equals(hit.kind)) {
+                lanHits.set(i, hit);
+                refreshDevices();
+                return;
+            }
+        }
+        lanHits.add(hit);
+        refreshDevices();
     }
 
     private void setNitido(boolean nitido) {
@@ -235,10 +579,24 @@ public class MainActivity extends Activity {
             requestScanPermission();
             return;
         }
+        if (finder != null && finder.isConnecting()) {
+            toast("Hay una conexión Miracast en curso.");
+            return;
+        }
+        stickyError = null;
+        StreamService.statusText = "";
+        MiracastService.statusText = "";
+        searching = true;
         systemMirror.startScan();
-        startDiscovery();
+        if (!discovering) startDiscovery();
+        applySearchSettings();
+        finder.start();
+        if (lanFinder != null) lanFinder.start();
+        handler.removeCallbacks(rescan);
+        if (switchKeep.isChecked()) handler.postDelayed(rescan, 8000);
         refreshDevices();
-        refreshStatus();
+        statusTitle.setText("Buscando");
+        statusDetail.setText("Buscando otra vez por Miracast y por la Wi-Fi. Los televisores nuevos aparecen sin cerrar la app.");
     }
 
     private boolean hasScanPermission() {
@@ -273,16 +631,28 @@ public class MainActivity extends Activity {
 
     private void refreshDevices() {
         deviceList.removeAllViews();
-        SystemMirror.Snapshot snap = systemMirror.snapshot();
         int shown = 0;
+        for (int i = 0; i < peers.size(); i++) {
+            final MiracastFinder.Peer peer = peers.get(i);
+            addRow(deviceList, peer.name, peer.detail, "Conectar", new View.OnClickListener() {
+                @Override public void onClick(View v) { connectPeer(peer); }
+            });
+            shown++;
+        }
+        SystemMirror.Snapshot snap = systemMirror.snapshot();
         for (int i = 0; i < snap.devices.size(); i++) {
             final SystemMirror.WfdDevice device = snap.devices.get(i);
-            String detail = device.available ? "Miracast listo" : "Miracast ocupado";
+            if (knownPeer(device.address)) continue;
+            String detail = device.available ? "Miracast del sistema" : "Miracast ocupado";
             addRow(deviceList, device.name, detail, "Conectar", new View.OnClickListener() {
                 @Override public void onClick(View v) { connectWfd(device); }
             });
             shown++;
         }
+        emptyDevices.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+
+        castList.removeAllViews();
+        int castShown = 0;
         if (router != null) {
             MediaRouter.RouteInfo fallback = router.getDefaultRoute();
             for (int i = 0; i < router.getRouteCount(); i++) {
@@ -293,23 +663,53 @@ public class MainActivity extends Activity {
                         && route.getPresentationDisplay() == null) continue;
                 CharSequence name = route.getName(this);
                 CharSequence description = route.getDescription();
-                String detail = description == null ? "Pantalla del sistema" : description.toString();
+                String detail = description == null ? "Google Cast" : description.toString();
                 if (route.isConnecting()) detail = "Conectando…";
-                addRow(deviceList, name == null ? "Pantalla" : name.toString(), detail, "Conectar", new View.OnClickListener() {
+                addRow(castList, name == null ? "Pantalla" : name.toString(), detail, "Conectar", new View.OnClickListener() {
                     @Override public void onClick(View v) { connectRoute(route); }
                 });
-                shown++;
+                castShown++;
             }
         }
-        emptyDevices.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        castHeader.setVisibility(castShown == 0 ? View.GONE : View.VISIBLE);
 
         directList.removeAllViews();
+        for (int i = 0; i < lanHits.size(); i++) {
+            final LanFinder.Hit hit = lanHits.get(i);
+            String detail = "espejo".equals(hit.kind)
+                    ? hit.host + ":" + hit.port + " · receptor Espejo TV"
+                    : "dlna".equals(hit.kind)
+                    ? hit.host + " · televisor DLNA de esta Wi-Fi"
+                    : hit.host + " · no acepta imagen directa";
+            String action = "dial".equals(hit.kind) ? "Info" : "Enviar";
+            addRow(directList, hit.name, detail, action, new View.OnClickListener() {
+                @Override public void onClick(View v) { connectLan(hit); }
+            });
+        }
         for (int i = 0; i < directs.size(); i++) {
             final DirectHit hit = directs.get(i);
             addRow(directList, hit.name, hit.host + ":" + hit.port, "Enviar", new View.OnClickListener() {
-                @Override public void onClick(View v) { askCapture(hit.host, hit.port); }
+                @Override public void onClick(View v) {
+                    pendingMode = MODE_TCP;
+                    askCapture(hit.host, hit.port);
+                }
             });
         }
+    }
+
+    private void connectLan(LanFinder.Hit hit) {
+        if ("dial".equals(hit.kind)) {
+            toast(hit.name + " está en la red, pero no recibe la imagen. Instala Espejo TV en el televisor o usa su IP de receptor.");
+            return;
+        }
+        if ("dlna".equals(hit.kind)) {
+            pendingMode = MODE_DLNA;
+            pendingControl = hit.control;
+            askCapture(hit.host, 47911);
+            return;
+        }
+        pendingMode = MODE_TCP;
+        askCapture(hit.host, hit.port);
     }
 
     private void addRow(LinearLayout parent, String name, String detail, String action, View.OnClickListener click) {
@@ -324,6 +724,22 @@ public class MainActivity extends Activity {
         parent.addView(row);
     }
 
+    private boolean knownPeer(String address) {
+        if (address == null || address.length() == 0) return false;
+        for (int i = 0; i < peers.size(); i++) {
+            if (address.equalsIgnoreCase(peers.get(i).address)) return true;
+        }
+        return false;
+    }
+
+    private void connectPeer(MiracastFinder.Peer peer) {
+        handler.removeCallbacks(rescan);
+        finder.connect(peer);
+        statusTitle.setText("Conectando Miracast");
+        statusDetail.setText(peer.name + " · enlace Wi-Fi Direct. Acepta la invitación en la tele si sale.");
+        toast("Conectando con " + peer.name);
+    }
+
     private void connectWfd(SystemMirror.WfdDevice device) {
         boolean ok = systemMirror.connect(device.address);
         if (ok) {
@@ -331,8 +747,11 @@ public class MainActivity extends Activity {
             statusTitle.setText("Conectando");
             statusDetail.setText(device.name);
         } else {
-            toast("Android no deja conectar desde la app. Abro la proyección del sistema.");
-            openSystemCast();
+            toast("Este Android no abre la sesión Miracast desde la app. Sigo por Wi-Fi Direct.");
+            MiracastFinder.Peer peer = new MiracastFinder.Peer(device.name, device.address, "Miracast del sistema", true, 7236);
+            finder.connect(peer);
+            statusTitle.setText("Conectando Miracast");
+            statusDetail.setText(device.name + " · enlace Wi-Fi Direct.");
         }
     }
 
@@ -341,13 +760,13 @@ public class MainActivity extends Activity {
             router.selectRoute(MediaRouter.ROUTE_TYPE_LIVE_VIDEO, route);
             toast("Conectando…");
         } catch (Exception error) {
-            toast("No pude seleccionar esa pantalla. Abro el panel del sistema.");
-            openSystemCast();
+            toast("No pude seleccionar esa pantalla.");
         }
     }
 
     private void disconnectMirror() {
         boolean ok = systemMirror.disconnect();
+        if (finder != null) finder.disconnect();
         if (router != null) {
             MediaRouter.RouteInfo fallback = router.getDefaultRoute();
             if (fallback != null) {
@@ -364,6 +783,11 @@ public class MainActivity extends Activity {
     private void refreshStatus() {
         SystemMirror.Snapshot snap = systemMirror.snapshot();
         String external = externalDisplayName();
+        if (MiracastService.running) {
+            statusTitle.setText("Miracast");
+            statusDetail.setText(MiracastService.statusText);
+            return;
+        }
         if (StreamService.running) {
             statusTitle.setText("Transmisión directa");
             statusDetail.setText(StreamService.statusText);
@@ -389,13 +813,22 @@ public class MainActivity extends Activity {
             statusDetail.setText(StreamService.statusText);
             return;
         }
+        if (MiracastService.statusText != null && MiracastService.statusText.length() > 0) {
+            statusTitle.setText("Sin conexión");
+            statusDetail.setText(MiracastService.statusText);
+            return;
+        }
+        if (searching) {
+            statusTitle.setText("Buscando");
+            return;
+        }
         statusTitle.setText("Sin conexión");
         if (snap.featureState == SystemMirror.FEATURE_UNAVAILABLE) {
-            statusDetail.setText("Este móvil no anuncia Miracast. En un Pixel es normal. Usa la transmisión directa a un Fire TV con esta app, o el panel del sistema por si el fabricante lo escondió ahí.");
+            statusDetail.setText("Este móvil no anuncia Miracast al sistema. La búsqueda de arriba sigue siendo Wi-Fi Direct: pon la tele en Screen Mirroring.");
         } else if (snap.blockedReason != null && snap.devices.isEmpty()) {
             statusDetail.setText(snap.blockedReason + " Pulsa «Abrir proyección del sistema»: es el mismo codificador, sin pasar la imagen por la app.");
         } else {
-            statusDetail.setText("Pon el televisor en modo recepción y pulsa buscar, o abre la proyección del sistema.");
+            statusDetail.setText("Pon el televisor en Screen Mirroring y pulsa buscar. Esa lista es Miracast, no Google Cast.");
         }
     }
 
@@ -427,6 +860,13 @@ public class MainActivity extends Activity {
             line.append(" · ").append(net.frequencyMhz).append(" MHz");
             if (net.frequencyMhz < 3000) line.append(" (mejor 5 GHz)");
         }
+        String mine = LanFinder.lanIpv4();
+        if (mine != null) {
+            line.append(" · este móvil ").append(mine);
+            phoneIp.setText("IP de este móvil: " + mine + " · puerto del receptor " + Protocol.DEFAULT_PORT);
+        } else {
+            phoneIp.setText("Este móvil no tiene IP de Wi-Fi.");
+        }
         networkLine.setText(line.toString());
         if (net.vpn) {
             warningLine.setVisibility(View.VISIBLE);
@@ -437,6 +877,9 @@ public class MainActivity extends Activity {
         } else if (!hasScanPermission()) {
             warningLine.setVisibility(View.VISIBLE);
             warningLine.setText("Para buscar pantallas, Android pide permiso de dispositivos cercanos o ubicación. No se guarda tu posición.");
+        } else if (stickyError != null) {
+            warningLine.setVisibility(View.VISIBLE);
+            warningLine.setText(stickyError);
         } else {
             warningLine.setVisibility(View.GONE);
         }
@@ -484,17 +927,85 @@ public class MainActivity extends Activity {
     }
 
     private void connectTypedIp() {
-        String host = ipInput.getText().toString().trim();
+        String raw = ipInput.getText().toString().trim();
         int port = Protocol.DEFAULT_PORT;
-        try {
-            port = Integer.parseInt(portInput.getText().toString().trim());
-        } catch (Exception ignored) {
+        String portText = portInput.getText().toString().trim();
+        if (portText.length() > 0) {
+            try {
+                port = Integer.parseInt(portText);
+            } catch (Exception ignored) {
+            }
         }
-        if (!looksLikeIpv4(host) || port < 1 || port > 65535) {
-            toast("Escribe la IP que muestra el televisor, por ejemplo 192.168.1.23");
+        int colon = raw.lastIndexOf(':');
+        if (colon > 0 && raw.indexOf(':') == colon) {
+            try {
+                port = Integer.parseInt(raw.substring(colon + 1).trim());
+                raw = raw.substring(0, colon).trim();
+            } catch (Exception ignored) {
+            }
+        }
+        if (!looksLikeIpv4(raw) || port < 1 || port > 65535) {
+            toast("Escribe la IP del receptor, por ejemplo 192.168.1.23 o 192.168.1.23:47910");
             return;
         }
-        askCapture(host, port);
+        final String host = raw;
+        final int portFinal = port;
+        statusTitle.setText("Comprobando IP");
+        statusDetail.setText("Probando " + host + ":" + portFinal + " por la Wi-Fi…");
+        ipStatus.setText("Probando " + host + ":" + portFinal + "…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String error = null;
+                Socket socket = null;
+                try {
+                    socket = LanRoute.open(MainActivity.this, host, portFinal, 2500);
+                } catch (Exception failure) {
+                    error = ipError(failure, host, portFinal);
+                } finally {
+                    if (socket != null) {
+                        try {
+                            socket.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                final String problem = error;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (problem != null) {
+                            stickyError = problem;
+                            warningLine.setVisibility(View.VISIBLE);
+                            warningLine.setText(problem);
+                            statusTitle.setText("Sin conexión");
+                            statusDetail.setText(problem);
+                            ipStatus.setText(problem);
+                            toast(problem);
+                            return;
+                        }
+                        stickyError = null;
+                        ipStatus.setText("El puerto " + host + ":" + portFinal + " responde. Acepta la captura de pantalla.");
+                        pendingMode = MODE_TCP;
+                        pendingControl = null;
+                        askCapture(host, portFinal);
+                    }
+                });
+            }
+        }, "espejo-probe").start();
+    }
+
+    private static String ipError(Exception error, String host, int port) {
+        String message = error.getMessage() == null ? "" : error.getMessage().toLowerCase();
+        String where = host + ":" + port;
+        if (message.contains("refused") || message.contains("econnrefused")) {
+            return "Nada escucha en " + where + ". En el televisor abre Espejo TV y pulsa «Usar este aparato como televisor», luego copia esa IP y ese puerto.";
+        }
+        if (message.contains("timed out") || message.contains("timeout")) {
+            return "Sin respuesta de " + where + ". Tiene que ser la IP del televisor, en la misma Wi-Fi, con el receptor abierto y la VPN apagada.";
+        }
+        if (message.contains("unreachable") || message.contains("no route")) {
+            return "No hay ruta hasta " + where + ". No es una IP de esta Wi-Fi.";
+        }
+        return "No pude abrir " + where + ". " + (error.getMessage() == null ? "Revisa la IP." : error.getMessage());
     }
 
     private static boolean looksLikeIpv4(String host) {
@@ -512,10 +1023,6 @@ public class MainActivity extends Activity {
     }
 
     private void askCapture(String host, int port) {
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, REQ_PERMS);
-        }
         pendingHost = host;
         pendingPort = port;
         MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
@@ -534,15 +1041,47 @@ public class MainActivity extends Activity {
             toast("Captura cancelada.");
             return;
         }
+        Intent copy = new Intent(data);
+        quietUntil = System.currentTimeMillis() + 20000;
+        boolean high = profile() >= 2;
+        if (pendingMode == MODE_WFD) {
+            Intent service = new Intent(this, MiracastService.class);
+            service.putExtra(MiracastService.EXTRA_CODE, resultCode);
+            service.putExtra(MiracastService.EXTRA_DATA, copy);
+            service.putExtra(MiracastService.EXTRA_SINK, pendingHost);
+            service.putExtra(MiracastService.EXTRA_PORT, pendingPort);
+            service.putExtra(MiracastService.EXTRA_LOCAL, pendingLocal == null ? LanFinder.lanIpv4() : pendingLocal);
+            service.putExtra(MiracastService.EXTRA_NITIDO, high);
+            service.putExtra(StreamService.EXTRA_LONG, longSide());
+            service.putExtra(StreamService.EXTRA_BITRATE, bitrate());
+            service.putExtra(StreamService.EXTRA_FPS, fps());
+            service.putExtra(StreamService.EXTRA_GOP, gop());
+            service.putExtra(StreamService.EXTRA_PROFILE, profile());
+            service.putExtra(StreamService.EXTRA_LOWLAT, lowLat());
+            service.putExtra(StreamService.EXTRA_RANGE, fullRange());
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+            else startService(service);
+            toast("Enviando Miracast a " + pendingHost);
+            return;
+        }
         Intent service = new Intent(this, StreamService.class);
         service.putExtra(StreamService.EXTRA_CODE, resultCode);
-        service.putExtra(StreamService.EXTRA_DATA, data);
+        service.putExtra(StreamService.EXTRA_DATA, copy);
         service.putExtra(StreamService.EXTRA_HOST, pendingHost);
         service.putExtra(StreamService.EXTRA_PORT, pendingPort);
-        service.putExtra(StreamService.EXTRA_NITIDO, nitido());
+        service.putExtra(StreamService.EXTRA_NITIDO, high && longSide() >= 1600);
+        service.putExtra(StreamService.EXTRA_MODE, pendingMode == MODE_DLNA ? StreamService.MODE_DLNA : StreamService.MODE_TCP);
+        service.putExtra(StreamService.EXTRA_CONTROL, pendingControl);
+        service.putExtra(StreamService.EXTRA_LONG, longSide());
+        service.putExtra(StreamService.EXTRA_BITRATE, bitrate());
+        service.putExtra(StreamService.EXTRA_FPS, fps());
+        service.putExtra(StreamService.EXTRA_GOP, gop());
+        service.putExtra(StreamService.EXTRA_PROFILE, profile());
+        service.putExtra(StreamService.EXTRA_LOWLAT, lowLat());
+        service.putExtra(StreamService.EXTRA_RANGE, fullRange());
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
         else startService(service);
-        toast("Compartiendo con " + pendingHost);
+        toast("Conectando con " + pendingHost + ":" + pendingPort);
     }
 
     private void startDiscovery() {

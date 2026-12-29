@@ -27,7 +27,7 @@ import android.view.Surface;
 import android.view.WindowManager;
 
 import java.io.DataOutputStream;
-import java.net.InetSocketAddress;
+import java.io.IOException;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 
@@ -41,6 +41,17 @@ public class StreamService extends Service {
     public static final String EXTRA_HOST = "host";
     public static final String EXTRA_PORT = "port";
     public static final String EXTRA_NITIDO = "nitido";
+    public static final String EXTRA_MODE = "mode";
+    public static final String EXTRA_CONTROL = "control";
+    public static final String EXTRA_LONG = "longSide";
+    public static final String EXTRA_BITRATE = "bitrate";
+    public static final String EXTRA_FPS = "fps";
+    public static final String EXTRA_GOP = "gop";
+    public static final String EXTRA_PROFILE = "profile";
+    public static final String EXTRA_LOWLAT = "lowlat";
+    public static final String EXTRA_RANGE = "range";
+    public static final String MODE_TCP = "tcp";
+    public static final String MODE_DLNA = "dlna";
     public static final String ACTION_STOP = "com.espejotv.mirror.STOP";
 
     public static volatile boolean running = false;
@@ -80,7 +91,8 @@ public class StreamService extends Service {
             shutdown();
             return START_NOT_STICKY;
         }
-        if (running) {
+        if (running && pumping) {
+            statusText = "Ya hay una transmisión. Pulsa «Detener transmisión directa» y vuelve a conectar.";
             return START_NOT_STICKY;
         }
         final int resultCode = intent.getIntExtra(EXTRA_CODE, 0);
@@ -88,6 +100,15 @@ public class StreamService extends Service {
         final String host = intent.getStringExtra(EXTRA_HOST);
         final int port = intent.getIntExtra(EXTRA_PORT, Protocol.DEFAULT_PORT);
         final boolean nitido = intent.getBooleanExtra(EXTRA_NITIDO, true);
+        final String mode = intent.getStringExtra(EXTRA_MODE);
+        final String control = intent.getStringExtra(EXTRA_CONTROL);
+        final int longSide = intent.getIntExtra(EXTRA_LONG, nitido ? 1920 : 1280);
+        final int bitratePref = intent.getIntExtra(EXTRA_BITRATE, nitido ? 14_000_000 : 8_000_000);
+        final int fps = intent.getIntExtra(EXTRA_FPS, 30);
+        final int gop = intent.getIntExtra(EXTRA_GOP, 1);
+        final int profile = intent.getIntExtra(EXTRA_PROFILE, nitido ? 2 : 0);
+        final boolean lowLat = intent.getBooleanExtra(EXTRA_LOWLAT, true);
+        final boolean fullRange = intent.getBooleanExtra(EXTRA_RANGE, true);
         if (data == null || host == null || host.length() == 0) {
             statusText = "Faltan datos para conectar.";
             stopSelf();
@@ -127,7 +148,7 @@ public class StreamService extends Service {
         worker.post(new Runnable() {
             @Override
             public void run() {
-                pump(resultCode, data, host, port, nitido);
+                pump(host, port, nitido, mode == null ? MODE_TCP : mode, control, longSide, bitratePref, fps, gop, profile, lowLat, fullRange);
             }
         });
         return START_NOT_STICKY;
@@ -140,25 +161,34 @@ public class StreamService extends Service {
         return intent.getParcelableExtra(EXTRA_DATA);
     }
 
-    private void pump(int resultCode, Intent data, String host, int port, boolean nitido) {
+    private void pump(String host, int port, boolean nitido, String mode, String control,
+                      int longSide, int bitratePref, int fps, int gop, int profile, boolean lowLat, boolean fullRange) {
         pumping = true;
         releasing = false;
+        LiveHttp live = null;
         try {
             holdRadios();
             if (projection == null) {
                 fail("El sistema no autorizó la captura de pantalla.");
                 return;
             }
+            boolean dlna = MODE_DLNA.equals(mode);
+            if (!dlna) {
+                connectTcp(host, port);
+            } else {
+                live = new LiveHttp();
+                int httpPort = live.start();
+                String ip = LanFinder.lanIpv4();
+                if (ip == null) throw new IOException("no hay IP en la Wi-Fi");
+                if (control == null) throw new IOException("el televisor no publicó control DLNA");
+                statusText = "Pidiendo a la tele que reproduzca…";
+                Dlna.play(control, "http://" + ip + ":" + httpPort + "/live.ts");
+            }
 
-            socket = new Socket();
-            socket.setTcpNoDelay(true);
-            socket.setSendBufferSize(512 * 1024);
-            socket.connect(new InetSocketAddress(host, port), 5000);
-            output = new DataOutputStream(socket.getOutputStream());
-
-            Size size = chooseSize(nitido);
-            int bitrate = chooseBitrate(size.width, size.height, nitido);
-            encoder = openEncoder(size.width, size.height, bitrate, nitido);
+            Size size = chooseSize(longSide);
+            int bitrate = bitratePref > 0 ? bitratePref : chooseBitrate(size.width, size.height, nitido);
+            int frames = fps == 60 ? 60 : 30;
+            encoder = openEncoder(size.width, size.height, bitrate, profile, frames, gop, lowLat, fullRange);
             inputSurface = encoder.createInputSurface();
             encoder.start();
             BundleSync.request(encoder);
@@ -173,10 +203,10 @@ public class StreamService extends Service {
                     null,
                     worker);
 
-            Protocol.writeHeader(output, size.width, size.height, 30, bitrate);
-            String mode = nitido ? "nítido" : "compatible";
-            statusText = "En vivo · " + size.width + "×" + size.height + " · " + (bitrate / 1_000_000) + " Mb/s · " + mode;
-            updateNotification("Compartiendo pantalla (" + mode + ")");
+            if (!dlna) Protocol.writeHeader(output, size.width, size.height, frames, bitrate);
+            String label = size.width + "×" + size.height + " · " + (bitrate / 1_000_000) + " Mb/s · " + frames + " fps";
+            statusText = (dlna ? "En la tele · " : "En vivo · ") + label;
+            updateNotification("Compartiendo pantalla");
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             while (pumping) {
@@ -198,15 +228,22 @@ public class StreamService extends Service {
                             || (info.flags & MediaCodec.BUFFER_FLAG_SYNC_FRAME) != 0) {
                         frameFlags |= Protocol.FLAG_KEY;
                     }
-                    Protocol.writeFrame(output, bytes, frameFlags, info.presentationTimeUs);
+                    if (dlna) {
+                        if ((frameFlags & Protocol.FLAG_CONFIG) == 0) {
+                            live.write(bytes, info.presentationTimeUs, (frameFlags & Protocol.FLAG_KEY) != 0);
+                        }
+                    } else {
+                        Protocol.writeFrame(output, bytes, frameFlags, info.presentationTimeUs);
+                    }
                 }
                 encoder.releaseOutputBuffer(index, false);
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
             }
         } catch (Exception error) {
             Log.e(TAG, "stream", error);
-            if (pumping) fail(human(error));
+            if (pumping) fail(human(error, host, port));
         } finally {
+            if (live != null) live.close();
             releaseMedia();
             if (running) {
                 running = false;
@@ -216,25 +253,51 @@ public class StreamService extends Service {
         }
     }
 
+    private void connectTcp(String host, int port) throws IOException, InterruptedException {
+        IOException last = null;
+        for (int attempt = 1; attempt <= 4; attempt++) {
+            try {
+                Socket next = LanRoute.open(this, host, port, 5000);
+                try {
+                    next.setSendBufferSize(512 * 1024);
+                } catch (Exception ignored) {
+                }
+                socket = next;
+                output = new DataOutputStream(socket.getOutputStream());
+                return;
+            } catch (IOException error) {
+                last = error;
+                String why = error.getMessage() == null ? "" : " · " + error.getMessage();
+                statusText = "Reintento " + attempt + "/4 con " + host + ":" + port + why;
+                if (attempt < 4) Thread.sleep(600);
+            }
+        }
+        if (last != null) throw last;
+        throw new IOException("no se pudo conectar con " + host + ":" + port);
+    }
+
     private void fail(String message) {
         statusText = message;
         pumping = false;
     }
 
-    private static String human(Exception error) {
-        String message = error.getMessage();
-        if (message == null) return "Se cortó la transmisión.";
+    private static String human(Exception error, String host, int port) {
+        String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
         String lower = message.toLowerCase();
-        if (lower.contains("econnrefused") || lower.contains("failed to connect") || lower.contains("connection refused")) {
-            return "El televisor no acepta la conexión. Ábrelo en modo televisor y comprueba la IP.";
+        String where = host + ":" + port;
+        if (lower.contains("econnrefused") || lower.contains("connection refused") || lower.contains("failed to connect") || lower.contains("refused")) {
+            return "Nada acepta conexiones en " + where + ". En el televisor abre Espejo TV y pulsa «Usar este aparato como televisor». Copia la IP y el puerto que muestra.";
         }
         if (lower.contains("timed out") || lower.contains("timeout")) {
-            return "Tiempo de espera agotado. El móvil y el televisor tienen que estar en la misma Wi-Fi, sin VPN.";
+            return "Sin respuesta de " + where + ". Misma Wi-Fi, VPN apagada y el receptor abierto en esa IP.";
         }
-        if (lower.contains("network is unreachable") || lower.contains("no route")) {
-            return "No hay ruta hasta esa IP. Revisa que sea la IP que muestra el televisor.";
+        if (lower.contains("network is unreachable") || lower.contains("no route") || lower.contains("enetunreach")) {
+            return "No hay ruta hasta " + where + ". Esa IP no está en la Wi-Fi de este móvil.";
         }
-        return "Se cortó la transmisión.";
+        if (lower.contains("rechazó") || lower.contains("dlna") || lower.contains("reproducción")) {
+            return message;
+        }
+        return "No pude conectar con " + where + ". " + message;
     }
 
     private void holdRadios() {
@@ -255,7 +318,7 @@ public class StreamService extends Service {
         }
     }
 
-    private Size chooseSize(boolean nitido) {
+    private Size chooseSize(int longSide) {
         DisplayMetrics metrics = new DisplayMetrics();
         WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         if (Build.VERSION.SDK_INT >= 30 && wm != null) {
@@ -270,10 +333,10 @@ public class StreamService extends Service {
             metrics.heightPixels = 1920;
             metrics.densityDpi = 440;
         }
-        int longSide = nitido ? 1920 : 1280;
+        int cap = longSide >= 2500 ? 2560 : longSide >= 1600 ? 1920 : 1280;
         int srcW = Math.max(2, metrics.widthPixels);
         int srcH = Math.max(2, metrics.heightPixels);
-        float scale = Math.min(1f, longSide / (float) Math.max(srcW, srcH));
+        float scale = Math.min(1f, cap / (float) Math.max(srcW, srcH));
         int width = align16(Math.round(srcW * scale));
         int height = align16(Math.round(srcH * scale));
         int dpi = Math.max(120, Math.round(metrics.densityDpi * scale));
@@ -292,12 +355,18 @@ public class StreamService extends Service {
         return bitrate;
     }
 
-    private MediaCodec openEncoder(int width, int height, int bitrate, boolean nitido) throws Exception {
+    private MediaCodec openEncoder(int width, int height, int bitrate, int profile, int fps, int gop,
+                                   boolean lowLat, boolean fullRange) throws Exception {
         Exception last = null;
-        boolean[] profiles = nitido ? new boolean[] {true, false} : new boolean[] {false};
+        int interval = gop < 0 ? 1 : gop;
+        int[] profiles = profile >= 2
+                ? new int[] {MediaCodecInfo.CodecProfileLevel.AVCProfileHigh, MediaCodecInfo.CodecProfileLevel.AVCProfileMain, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline}
+                : profile == 1
+                ? new int[] {MediaCodecInfo.CodecProfileLevel.AVCProfileMain, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline}
+                : new int[] {MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline};
         for (int i = 0; i < profiles.length; i++) {
             MediaCodec codec = MediaCodec.createEncoderByType("video/avc");
-            MediaFormat format = baseFormat(width, height, bitrate, profiles[i]);
+            MediaFormat format = baseFormat(width, height, bitrate, profiles[i], fps, interval, lowLat, fullRange);
             try {
                 codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
                 return codec;
@@ -313,8 +382,8 @@ public class StreamService extends Service {
         MediaFormat plain = MediaFormat.createVideoFormat("video/avc", width, height);
         plain.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         plain.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
-        plain.setInteger(MediaFormat.KEY_FRAME_RATE, 30);
-        plain.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
+        plain.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
+        plain.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, interval);
         try {
             codec.configure(plain, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             return codec;
@@ -328,29 +397,29 @@ public class StreamService extends Service {
         }
     }
 
-    private static MediaFormat baseFormat(int width, int height, int bitrate, boolean high) {
+    private static MediaFormat baseFormat(int width, int height, int bitrate, int profile, int fps, int gop,
+                                          boolean lowLat, boolean fullRange) {
         MediaFormat format = MediaFormat.createVideoFormat("video/avc", width, height);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, bitrate);
         format.setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR);
-        format.setInteger(MediaFormat.KEY_FRAME_RATE, 30);
-        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
+        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, gop);
         format.setInteger(MediaFormat.KEY_PRIORITY, 0);
-        format.setInteger(MediaFormat.KEY_LATENCY, 0);
-        format.setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_FULL);
+        format.setInteger(MediaFormat.KEY_LATENCY, lowLat ? 0 : 1);
+        if (fullRange) format.setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_FULL);
         format.setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709);
         format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
         if (Build.VERSION.SDK_INT >= 29) {
-            format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0);
+            format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, lowLat ? 0 : 1);
             format.setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1);
+            format.setInteger(MediaFormat.KEY_OPERATING_RATE, fps);
         }
-        if (Build.VERSION.SDK_INT >= 30) {
+        if (Build.VERSION.SDK_INT >= 30 && lowLat) {
             format.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
         }
-        if (high) {
-            format.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileHigh);
-            format.setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel42);
-        }
+        format.setInteger(MediaFormat.KEY_PROFILE, profile);
+        format.setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel42);
         return format;
     }
 

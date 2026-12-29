@@ -82,31 +82,42 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/configValues"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="3dp"
+            android:padding="16dp"
+            android:textColor="@color/fg"
+            android:textSize="14sp" />
+
+        <TextView
             style="@style/SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Miracast del sistema" />
+            android:text="Búsqueda Miracast" />
 
         <TextView
             style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="La vía con mejor calidad y menos latencia. Es la misma que Smart View, Screen Mirroring o Proyectar: H.264 por hardware, directo al televisor." />
-
-        <Button
-            android:id="@+id/btnSystem"
-            style="@style/BtnPrimary"
-            android:text="Abrir proyección del sistema" />
+            android:text="Busca por Wi-Fi Direct, el protocolo de Miracast. No usa Google Cast. La tele tiene que estar en Screen Mirroring o recepción Miracast, en la misma cobertura Wi-Fi." />
 
         <Button
             android:id="@+id/btnScan"
-            style="@style/BtnSecondary"
-            android:text="Buscar televisores" />
+            style="@style/BtnPrimary"
+            android:text="Buscar televisores Miracast" />
 
         <Button
             android:id="@+id/btnDisconnect"
             style="@style/BtnSecondary"
-            android:text="Desconectar Miracast" />
+            android:text="Desconectar" />
+
+        <Button
+            android:id="@+id/btnSystem"
+            style="@style/BtnSecondary"
+            android:text="Google Cast del sistema (no es Miracast)" />
 
         <LinearLayout
             android:id="@+id/deviceList"
@@ -121,19 +132,91 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Si la lista sale vacía, Android no deja elegir la tele desde una app. El botón de arriba abre el panel donde sí aparece." />
+            android:text="Ningún televisor Miracast todavía. Déjalo en Screen Mirroring y pulsa buscar otra vez." />
+
+        <TextView
+            android:id="@+id/castHeader"
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Google Cast (no es Miracast)"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/castList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <TextView
             style="@style/SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Fire TV y Android TV" />
+            android:text="Configuración" />
 
         <TextView
             style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Si el Fire TV tiene «duplicación de pantalla» activada, usa Miracast del sistema. Si no sale, instala este mismo APK en el televisor, ábrelo como receptor e inicia la transmisión directa. Va en H.264 de hardware, 30 fps, sin búfer de reproducción." />
+            android:text="Estos valores se guardan y se usan al compartir, tanto por IP como por Miracast. El recuadro de arriba es lo que está activo ahora." />
+
+        <Switch
+            android:id="@+id/switchPlain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="Mostrar también equipos Wi-Fi Direct sin marca Miracast"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <Switch
+            android:id="@+id/switchKeep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Seguir buscando mientras esta pantalla está abierta"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <Switch
+            android:id="@+id/switchFive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Buscar también en canales de 5 GHz"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="La lista de arriba es Wi-Fi Direct, el protocolo de Miracast. Google Cast queda aparte y no sustituye esa búsqueda. La tele tiene que estar en Screen Mirroring o recepción Miracast." />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fire TV, Android TV y teles de la misma Wi-Fi" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="La búsqueda lista receptores Espejo TV y teles DLNA de esta red, como las apps de duplicar pantalla. En el Fire TV abre esta app como televisor. Si no sale sola, escribe su IP." />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Valores de imagen" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -143,26 +226,164 @@
 
             <Button
                 android:id="@+id/btnNitido"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                style="@style/Chip"
                 android:layout_marginEnd="6dp"
-                android:minHeight="52dp"
-                android:text="Nítido 1080p"
-                android:textAllCaps="false"
-                android:textStyle="bold" />
+                android:text="Nítido 1080p" />
 
             <Button
                 android:id="@+id/btnFluido"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                style="@style/Chip"
                 android:layout_marginStart="6dp"
-                android:minHeight="52dp"
-                android:text="Compatible 720p"
-                android:textAllCaps="false"
-                android:textStyle="bold" />
+                android:text="Compatible 720p" />
         </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnRate8"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="8 Mb/s" />
+
+            <Button
+                android:id="@+id/btnRate14"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="14 Mb/s" />
+
+            <Button
+                android:id="@+id/btnRate20"
+                style="@style/Chip"
+                android:text="20 Mb/s" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnFps30"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="30 fps" />
+
+            <Button
+                android:id="@+id/btnFps60"
+                style="@style/Chip"
+                android:layout_marginStart="6dp"
+                android:text="60 fps" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn1440"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="1440p" />
+
+            <Button
+                android:id="@+id/btnRate4"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="4 Mb/s" />
+
+            <Button
+                android:id="@+id/btnKey1"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="Clave 1 s" />
+
+            <Button
+                android:id="@+id/btnKey2"
+                style="@style/Chip"
+                android:text="Clave 2 s" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnRate30"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="30 Mb/s" />
+
+            <Button
+                android:id="@+id/btnKey0"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="Clave cada frame" />
+
+            <Button
+                android:id="@+id/btnProfBase"
+                style="@style/Chip"
+                android:layout_marginEnd="6dp"
+                android:text="Base" />
+
+            <Button
+                android:id="@+id/btnProfMain"
+                style="@style/Chip"
+                android:text="Main" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnProfHigh"
+            style="@style/BtnSecondary"
+            android:text="Perfil High" />
+
+        <Switch
+            android:id="@+id/switchLatency"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Baja latencia: sin fotogramas B y prioridad al codificador"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <Switch
+            android:id="@+id/switchRange"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Rango de color completo (más detalle en negros y blancos)"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <Switch
+            android:id="@+id/switchHigh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Perfil High (más detalle, misma latencia)"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <TextView
+            android:id="@+id/phoneIp"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
 
         <TextView
             android:id="@+id/qualityHint"
@@ -183,7 +404,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_field"
-            android:hint="IP del televisor"
+            android:hint="IP del televisor, o IP:puerto"
             android:importantForAutofill="no"
             android:inputType="text"
             android:padding="14dp"
@@ -205,6 +426,14 @@
             android:textColor="@color/fg"
             android:textColorHint="@color/muted"
             android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/ipStatus"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="La IP es la del televisor con Espejo TV abierto en modo receptor, no la de este móvil. Antes de capturar la pantalla se prueba el puerto." />
 
         <Button
             android:id="@+id/btnConnectIp"
@@ -236,6 +465,6 @@
             style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Misma Wi-Fi, a poder ser 5 GHz. VPN apagada. En el Fire TV: Ajustes, Pantalla y sonidos, Activar duplicación de pantalla. En Samsung o LG: modo Screen Mirroring o Miracast. Los Pixel no traen Miracast: en ese caso solo funciona la transmisión directa a un Fire TV o Android TV con esta app." />
+            android:text="Misma cobertura Wi-Fi, mejor en 5 GHz, VPN apagada. La tele tiene que estar en Screen Mirroring o recepción Miracast. Si el móvil es un Pixel y la tele aparece pero no llega la imagen, Android no inicia la sesión de vídeo: usa la transmisión directa a un Fire TV con esta app." />
     </LinearLayout>
 </ScrollView>
