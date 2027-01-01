@@ -1,0 +1,69 @@
+Espejo TV 1.1.2
+Móvil: Google Pixel 9
+Android: 17 (API 37)
+Permiso cercanos: sí
+Permiso ubicación: sí
+Ubicación activa: sí
+IP Wi-Fi: 192.168.1.52
+Miracast en lista: 1
+  [TV] joshua · 82:8a:bd:43:ab:38 · Miracast · invitado
+Wi-Fi en lista: 2
+  dlna · [TV] joshua · 192.168.1.42
+  dial · [TV] joshua · 192.168.1.42
+
+sistema feature=0 scan=0 activo=0 - - n=0
+Pulsado compartir pantalla
+Anuncio Miracast: SecurityException
+Búsqueda Miracast activa, modo 2
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 1
+Lista Miracast: 1
+Pulsado compartir pantalla
+Compartir pide la IP de [TV] joshua 82:8a:bd:43:ab:38
+Pulsado compartir pantalla
+Compartir pide la IP de [TV] joshua 82:8a:bd:43:ab:38
+Enlace listo 192.168.49.2:7236 local 192.168.49.1
+Pulsado compartir pantalla
+Lista Miracast: 1
+Búsqueda Miracast activa, modo 2
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Pulsado compartir pantalla
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Conectar dlna [TV] joshua 192.168.1.42
+Lista Miracast: 1
+TS con audio AAC
+DLNA TS http://192.168.1.52:47911/live.ts
+Tele pide HEAD /live.ts HTTP/1.1
+DLNA 200 <?xml version="1.0" encoding="utf-8"?><s:Envelope s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:SetAVTransportURIResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"></u:SetAVTransportURIResponse></s:Body></s:Envelope>
+Tele pide GET /live.ts HTTP/1.1
+DLNA 200 <?xml version="1.0" encoding="utf-8"?><s:Envelope s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:PlayResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"></u:PlayResponse></s:Body></s:Envelope>
+Tele pide HEAD /live.ts HTTP/1.1
+Tele pide GET /live.ts HTTP/1.1
+Lista Miracast: 1
+Lista Miracast: 1
+Lista Miracast: 1
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 1
+Lista Miracast: 1
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 1
+Lista Miracast: 1
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 1

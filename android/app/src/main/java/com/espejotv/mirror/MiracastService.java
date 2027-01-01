@@ -45,6 +45,15 @@ public class MiracastService extends Service {
 
     public static volatile boolean running;
     public static volatile String statusText = "";
+    private static volatile boolean failed;
+
+    public static boolean failed() {
+        return failed;
+    }
+
+    public static void clearFailed() {
+        failed = false;
+    }
 
     private static final String TAG = "EspejoTV";
     private static final String CHANNEL = "espejo_miracast";
@@ -89,6 +98,7 @@ public class MiracastService extends Service {
         final String sink = intent.getStringExtra(EXTRA_SINK);
         final int port = intent.getIntExtra(EXTRA_PORT, 7236);
         final String local = intent.getStringExtra(EXTRA_LOCAL);
+        Diag.log("Servicio Miracast " + sink + ":" + port + " local " + local);
         final boolean nitido = intent.getBooleanExtra(EXTRA_NITIDO, true);
         useSide = intent.getIntExtra("longSide", nitido ? 1920 : 1280);
         useRate = intent.getIntExtra("bitrate", nitido ? 14_000_000 : 8_000_000);
@@ -126,10 +136,16 @@ public class MiracastService extends Service {
             hold();
             WfdRtsp.Deal deal = new WfdRtsp().open(sink, port, local);
             rtsp = deal.socket;
-            InetAddress localAddr = InetAddress.getByName(local);
-            InetAddress sinkAddr = InetAddress.getByName(sink);
+            InetAddress localAddr = literal(local);
+            InetAddress sinkAddr = literal(sink);
             udp = new DatagramSocket(null);
             udp.setReuseAddress(true);
+            if (MiracastFinder.activeNetwork != null) {
+                try {
+                    MiracastFinder.activeNetwork.bindSocket(udp);
+                } catch (Exception ignored) {
+                }
+            }
             udp.bind(new InetSocketAddress(localAddr, 0));
             udp.setTrafficClass(0x10);
             TsRtp rtp = new TsRtp(udp, sinkAddr, deal.rtpPort);
@@ -163,6 +179,15 @@ public class MiracastService extends Service {
             keepalive.start();
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             while (pumping) {
+                if (WfdRtsp.wantKeyFrame) {
+                    WfdRtsp.wantKeyFrame = false;
+                    Bundle again = new Bundle();
+                    again.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+                    try {
+                        encoder.setParameters(again);
+                    } catch (Exception ignored) {
+                    }
+                }
                 int index = encoder.dequeueOutputBuffer(info, 15000);
                 if (index == MediaCodec.INFO_TRY_AGAIN_LATER) continue;
                 if (index < 0) continue;
@@ -180,6 +205,8 @@ public class MiracastService extends Service {
             }
         } catch (Exception error) {
             Log.e(TAG, "miracast", error);
+            failed = true;
+            Diag.log("Miracast paró: " + error.getClass().getSimpleName() + " " + error.getMessage());
             if (pumping) statusText = human(error);
         } finally {
             releaseAll();
@@ -187,6 +214,25 @@ public class MiracastService extends Service {
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
         }
+    }
+
+    private static InetAddress literal(String host) throws java.net.UnknownHostException {
+        if (host != null) {
+            String[] parts = host.split("\\.");
+            if (parts.length == 4) {
+                try {
+                    byte[] raw = new byte[] {
+                            (byte) Integer.parseInt(parts[0]),
+                            (byte) Integer.parseInt(parts[1]),
+                            (byte) Integer.parseInt(parts[2]),
+                            (byte) Integer.parseInt(parts[3])
+                    };
+                    return InetAddress.getByAddress(raw);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return InetAddress.getByName(host);
     }
 
     private MediaCodec encoder(int width, int height, int bitrate) throws Exception {
@@ -274,6 +320,8 @@ public class MiracastService extends Service {
     }
 
     private void fail(String message) {
+        failed = true;
+        Diag.log("Miracast: " + message);
         statusText = message;
         running = false;
         stopForeground(STOP_FOREGROUND_REMOVE);

@@ -37,11 +37,15 @@ public final class TsRtp {
             boolean pcr = start && key;
             if (pcr) payload = 184 - 8;
             int take = Math.min(payload, pes.length - offset);
+            int adapt = 188 - 4 - take;
+            if (adapt == 1) {
+                take--;
+                adapt = 2;
+            }
             byte[] ts = new byte[188];
             ts[0] = 0x47;
             ts[1] = (byte) ((start ? 0x40 : 0x00) | 0x10);
             ts[2] = 0x11;
-            int adapt = 188 - 4 - take;
             if (pcr) {
                 ts[3] = (byte) (0x30 | (ccVideo & 0x0f));
                 ts[4] = (byte) (adapt - 1);
@@ -70,6 +74,7 @@ public final class TsRtp {
                 packetsSincePsi = 1;
             }
         }
+        stamp = pts;
         flush(true);
     }
 
@@ -80,19 +85,31 @@ public final class TsRtp {
         ccPmt = (ccPmt + 1) & 0x0f;
     }
 
+    private long stamp;
+
     private void push(byte[] ts) throws IOException {
         if (rtpFill == 0) {
             rtp[0] = (byte) 0x80;
             rtp[1] = 33;
+            rtp[8] = 0x45;
+            rtp[9] = 0x53;
+            rtp[10] = 0x50;
+            rtp[11] = 0x45;
         }
         System.arraycopy(ts, 0, rtp, 12 + rtpFill, 188);
         rtpFill += 188;
         if (rtpFill == 7 * 188) flush(false);
     }
 
-    private void flush(boolean force) throws IOException {
+    private void flush(boolean marker) throws IOException {
         if (rtpFill == 0) return;
-        if (!force && rtpFill < 7 * 188) return;
+        if (!marker && rtpFill < 7 * 188) return;
+        if (marker) rtp[1] = (byte) (33 | 0x80);
+        int ts = (int) stamp;
+        rtp[4] = (byte) ((ts >> 24) & 0xff);
+        rtp[5] = (byte) ((ts >> 16) & 0xff);
+        rtp[6] = (byte) ((ts >> 8) & 0xff);
+        rtp[7] = (byte) (ts & 0xff);
         rtp[2] = (byte) ((seq >> 8) & 0xff);
         rtp[3] = (byte) (seq & 0xff);
         seq = (seq + 1) & 0xffff;

@@ -161,6 +161,7 @@ public class ReceiverActivity extends Activity implements SurfaceHolder.Callback
                 }
                 client.setTcpNoDelay(true);
                 client.setReceiveBufferSize(512 * 1024);
+                client.setSoTimeout(1500);
                 postStatus("Móvil conectado. Esperando imagen…");
                 play(client);
             } catch (Exception error) {
@@ -259,6 +260,7 @@ public class ReceiverActivity extends Activity implements SurfaceHolder.Callback
         try {
             DataInputStream input = new DataInputStream(client.getInputStream());
             Protocol.Header header = Protocol.readHeader(input);
+            client.setSoTimeout(20000);
             videoWidth = header.width;
             videoHeight = header.height;
             main.post(new Runnable() {

@@ -1,0 +1,261 @@
+Espejo TV 1.1.4
+Móvil: Google Pixel 9
+Android: 17 (API 37)
+Permiso cercanos: sí
+Permiso ubicación: sí
+Ubicación activa: sí
+IP Wi-Fi: 192.168.1.52
+Miracast en lista: 2
+  [TV] joshua · 82:8a:bd:43:ab:38 · Miracast · invitado
+  3ᵉʳ FireTVStick de Joshua · 46:6d:7f:67:d1:7c · Miracast · invitado
+Wi-Fi en lista: 3
+  dlna · [TV] joshua · 192.168.1.42
+  dial · [TV] joshua · 192.168.1.42
+  cast · 3ᵉʳ FireTVStick de Joshua · 192.168.1.34:8009
+
+sistema feature=0 scan=0 activo=0 - - n=0
+Anuncio Miracast: SecurityException
+Búsqueda Miracast activa, modo 2
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34:8009
+3ᵉʳ FireTVStick de Joshua 192.168.1.34 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34
+Pidiendo captura 192.168.1.34:8009 modo 3
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Captura aceptada
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 0
+Conectar dlna [TV] joshua 192.168.1.42
+Pidiendo captura 192.168.1.42:47912 modo 1
+Captura aceptada
+TS con audio AAC
+DLNA TS http://192.168.1.52:47911/live.ts
+Tele pide HEAD /live.ts HTTP/1.1
+HEAD inicio 154724 bytes
+DLNA 200 <?xml version="1.0" encoding="utf-8"?><s:Envelope s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:SetAVTransportURIResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"></u:SetAVTransportURIResponse></s:Body></s:Envelope>
+Tele pide GET /live.ts HTTP/1.1
+GET inicio 166380 bytes
+Lista Miracast: 0
+DLNA 200 <?xml version="1.0" encoding="utf-8"?><s:Envelope s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:PlayResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"></u:PlayResponse></s:Body></s:Envelope>
+Tele pide HEAD /live.ts HTTP/1.1
+HEAD inicio 154536 bytes
+Tele pide GET /live.ts HTTP/1.1
+GET inicio 154536 bytes
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Anuncio Miracast: SecurityException
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Pulsado compartir pantalla
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Pulsado compartir pantalla
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar dlna [TV] joshua 192.168.1.42
+Pidiendo captura 192.168.1.42:47912 modo 1
+Captura aceptada
+TS con audio AAC
+DLNA TS http://192.168.1.52:47911/live.ts
+Tele pide HEAD /live.ts HTTP/1.1
+HEAD inicio 223908 bytes
+DLNA 200 <?xml version="1.0" encoding="utf-8"?><s:Envelope s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:SetAVTransportURIResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"></u:SetAVTransportURIResponse></s:Body></s:Envelope>
+Tele pide GET /live.ts HTTP/1.1
+GET inicio 223908 bytes
+Lista Miracast: 0
+DLNA 200 <?xml version="1.0" encoding="utf-8"?><s:Envelope s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/" xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:PlayResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"></u:PlayResponse></s:Body></s:Envelope>
+Tele pide HEAD /live.ts HTTP/1.1
+HEAD inicio 194392 bytes
+Tele pide GET /live.ts HTTP/1.1
+GET inicio 194392 bytes
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Pulsado compartir pantalla
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar dlna [TV] joshua 192.168.1.42
+Pidiendo captura 192.168.1.42:47912 modo 1
+Captura cancelada (0)
+Lista Miracast: 0
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 0
+Conectar dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2
+Pulsado compartir pantalla
+Lista Miracast: 2

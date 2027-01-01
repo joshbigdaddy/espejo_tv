@@ -1,0 +1,51 @@
+Espejo TV 1.1.6
+Móvil: Google Pixel 9
+Android: 17 (API 37)
+Permiso cercanos: sí
+Permiso ubicación: sí
+Ubicación activa: sí
+IP Wi-Fi: 192.168.1.52
+Miracast en lista: 1
+  [TV] joshua · 82:8a:bd:43:ab:38 · Miracast · invitado
+Wi-Fi en lista: 3
+  dlna · [TV] joshua · 192.168.1.42
+  dial · [TV] joshua · 192.168.1.42
+  cast · 3ᵉʳ FireTVStick de Joshua · 192.168.1.34:8009
+
+sistema feature=0 scan=0 activo=0 - - n=0
+Anuncio Miracast: SecurityException
+Búsqueda Miracast activa, modo 2
+Lista Miracast: 1 [TV] joshua
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34:8009
+3ᵉʳ FireTVStick de Joshua 192.168.1.34 sin MAC en ARP y sin puerto 7236
+Conectar cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34
+Pidiendo captura 192.168.1.34:8009 modo 3
+Captura aceptada
+Envío cast hacia 192.168.1.34:8009
+Cast: hay imagen, pido a la tele que abra
+Cast: conectando con 192.168.1.34:8009
+Cast paró: SocketTimeoutException failed to connect to /192.168.1.34 (port 8009) from /192.168.1.52 (port 38726) after 5000ms
+Conectar dlna [TV] joshua 192.168.1.42
+Conecto [TV] joshua 82:8a:bd:43:ab:38 Miracast · invitado
+La tele ya está invitada. Espero el enlace sin cancelarlo.
+Sigo esperando a [TV] joshua. No reinicio la invitación.
+Sigo esperando a [TV] joshua. No reinicio la invitación.
+Pulsado compartir pantalla
+Compartir usa [TV] joshua
+Sigo esperando a [TV] joshua. No reinicio la invitación.
+Enlace listo 192.168.49.2:7236 local 192.168.49.1
+Pidiendo captura 192.168.49.2:7236 modo 2
+Captura aceptada
+Servicio Miracast 192.168.49.2:7236 local 192.168.49.1
+Miracast paró: ConnectException failed to connect to /192.168.49.2 (port 7236) from /192.168.49.1 (port 44815) after 8000ms: isConnected failed: EHOSTUNREACH (No route to host)
+Conecto [TV] joshua 82:8a:bd:43:ab:38 Miracast · invitado
+La tele ya está invitada. Espero el enlace sin cancelarlo.
+Pulsado compartir pantalla
+Pidiendo captura 192.168.49.2:7236 modo 2
+Captura aceptada
+Servicio Miracast 192.168.49.2:7236 local 192.168.49.1
+Miracast paró: ConnectException failed to connect to /192.168.49.2 (port 7236) from /192.168.49.1 (port 50389) after 8000ms: isConnected failed: EHOSTUNREACH (No route to host)

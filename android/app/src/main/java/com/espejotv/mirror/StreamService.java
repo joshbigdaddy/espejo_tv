@@ -8,7 +8,11 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
+import android.media.Image;
+import android.media.ImageReader;
 import android.hardware.display.VirtualDisplay;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
@@ -52,6 +56,8 @@ public class StreamService extends Service {
     public static final String EXTRA_RANGE = "range";
     public static final String MODE_TCP = "tcp";
     public static final String MODE_DLNA = "dlna";
+    public static final String MODE_SMART = "smart";
+    public static final String MODE_CAST = "cast";
     public static final String ACTION_STOP = "com.espejotv.mirror.STOP";
 
     public static volatile boolean running = false;
@@ -73,6 +79,8 @@ public class StreamService extends Service {
     private WifiManager.WifiLock wifiLock;
     private volatile boolean pumping;
     private volatile boolean releasing;
+    private HlsLive hls;
+    private CastChannel castChannel;
 
     public static Intent stopIntent(Context context) {
         Intent intent = new Intent(context, StreamService.class);
@@ -92,6 +100,7 @@ public class StreamService extends Service {
             return START_NOT_STICKY;
         }
         if (running && pumping) {
+            Diag.log("Ya había una transmisión, no empiezo otra");
             statusText = "Ya hay una transmisión. Pulsa «Detener transmisión directa» y vuelve a conectar.";
             return START_NOT_STICKY;
         }
@@ -109,6 +118,7 @@ public class StreamService extends Service {
         final int profile = intent.getIntExtra(EXTRA_PROFILE, nitido ? 2 : 0);
         final boolean lowLat = intent.getBooleanExtra(EXTRA_LOWLAT, true);
         final boolean fullRange = intent.getBooleanExtra(EXTRA_RANGE, true);
+        Diag.log("Envío " + mode + " hacia " + host + ":" + port);
         if (data == null || host == null || host.length() == 0) {
             statusText = "Faltan datos para conectar.";
             stopSelf();
@@ -166,6 +176,7 @@ public class StreamService extends Service {
         pumping = true;
         releasing = false;
         LiveHttp live = null;
+        HlsLive castHls = null;
         try {
             holdRadios();
             if (projection == null) {
@@ -173,16 +184,28 @@ public class StreamService extends Service {
                 return;
             }
             boolean dlna = MODE_DLNA.equals(mode);
-            if (!dlna) {
+            boolean cast = MODE_CAST.equals(mode);
+            if (MODE_SMART.equals(mode)) {
+                pumpSmart(host);
+                return;
+            }
+            if (dlna) {
+                profile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline;
+                fullRange = false;
+                fps = 30;
+                if (longSide > 1280) longSide = 1280;
+            }
+            if (!dlna && !cast) {
                 connectTcp(host, port);
-            } else {
+            } else if (dlna) {
                 live = new LiveHttp();
-                int httpPort = live.start();
-                String ip = LanFinder.lanIpv4();
-                if (ip == null) throw new IOException("no hay IP en la Wi-Fi");
-                if (control == null) throw new IOException("el televisor no publicó control DLNA");
-                statusText = "Pidiendo a la tele que reproduzca…";
-                Dlna.play(control, "http://" + ip + ":" + httpPort + "/live.ts");
+                live.start();
+                statusText = "Preparando un vídeo que la Samsung pueda abrir…";
+            } else {
+                castHls = new HlsLive();
+                hls = castHls;
+                castHls.start();
+                statusText = "Preparando la imagen para Cast…";
             }
 
             Size size = chooseSize(longSide);
@@ -203,10 +226,13 @@ public class StreamService extends Service {
                     null,
                     worker);
 
-            if (!dlna) Protocol.writeHeader(output, size.width, size.height, frames, bitrate);
+            if (!dlna && !cast) Protocol.writeHeader(output, size.width, size.height, frames, bitrate);
             String label = size.width + "×" + size.height + " · " + (bitrate / 1_000_000) + " Mb/s · " + frames + " fps";
-            statusText = (dlna ? "En la tele · " : "En vivo · ") + label;
+            statusText = (cast ? "Preparando Cast · " : dlna ? "Preparando Samsung · " : "En vivo · ") + label;
             updateNotification("Compartiendo pantalla");
+            boolean castAsked = false;
+            boolean dlnaAsked = false;
+            int videoFrames = 0;
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             while (pumping) {
@@ -231,6 +257,29 @@ public class StreamService extends Service {
                     if (dlna) {
                         if ((frameFlags & Protocol.FLAG_CONFIG) == 0) {
                             live.write(bytes, info.presentationTimeUs, (frameFlags & Protocol.FLAG_KEY) != 0);
+                            videoFrames++;
+                        }
+                        if (!dlnaAsked && live.hasPicture()) {
+                            dlnaAsked = true;
+                            final String picture = label;
+                            final LiveHttp server = live;
+                            new Thread(new Runnable() {
+                                @Override public void run() { openDlna(control, picture, server); }
+                            }, "espejo-dlna").start();
+                        }
+                    } else if (cast) {
+                        if ((frameFlags & Protocol.FLAG_CONFIG) == 0) {
+                            castHls.write(bytes, info.presentationTimeUs, (frameFlags & Protocol.FLAG_KEY) != 0);
+                        }
+                        if (!castAsked && (castHls.segmentsReady() >= 1 || videoFrames >= 20)) {
+                            castAsked = true;
+                            Diag.log("Cast: hay imagen, pido a la tele que abra");
+                            final String urlHost = host;
+                            final int urlPort = port;
+                            final String picture = label;
+                            new Thread(new Runnable() {
+                                @Override public void run() { openCast(urlHost, urlPort, picture); }
+                            }, "espejo-cast-open").start();
                         }
                     } else {
                         Protocol.writeFrame(output, bytes, frameFlags, info.presentationTimeUs);
@@ -241,15 +290,163 @@ public class StreamService extends Service {
             }
         } catch (Exception error) {
             Log.e(TAG, "stream", error);
+            Diag.log("Transmisión parada: " + error.getClass().getSimpleName() + " " + error.getMessage());
             if (pumping) fail(human(error, host, port));
         } finally {
             if (live != null) live.close();
+            if (castHls != null) castHls.close();
+            if (castChannel != null) castChannel.close();
             releaseMedia();
             if (running) {
                 running = false;
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 stopSelf();
             }
+        }
+    }
+
+    private void pumpSmart(String host) {
+        JpegLive live = new JpegLive();
+        ImageReader reader = null;
+        HandlerThread images = new HandlerThread("espejo-jpeg");
+        try {
+            int port = live.start();
+            String ip = LanFinder.lanIpv4();
+            if (ip == null) throw new IOException("no hay IP en la Wi-Fi");
+            final String page = "http://" + ip + ":" + port + "/";
+            Diag.log("Smart View página " + page);
+            int[] size = smartSize();
+            reader = ImageReader.newInstance(size[0], size[1], PixelFormat.RGBA_8888, 2);
+            images.start();
+            final ImageReader source = reader;
+            final JpegLive sink = live;
+            reader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
+                private long last;
+                @Override public void onImageAvailable(ImageReader ignored) {
+                    Image image = null;
+                    try {
+                        image = source.acquireLatestImage();
+                        if (image == null) return;
+                        long now = android.os.SystemClock.elapsedRealtime();
+                        if (now - last < 90) return;
+                        last = now;
+                        byte[] jpeg = jpegOf(image);
+                        if (jpeg != null) sink.frame(jpeg);
+                    } catch (Exception error) {
+                        Diag.log("Smart View imagen: " + error.getMessage());
+                    } finally {
+                        if (image != null) image.close();
+                    }
+                }
+            }, new Handler(images.getLooper()));
+            virtualDisplay = projection.createVirtualDisplay(
+                    "EspejoTV-Smart", size[0], size[1], size[2],
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                    reader.getSurface(), null, null);
+            statusText = "Abriendo Smart View…";
+            updateNotification("Smart View");
+            String result = SmartView.open(this, host, page);
+            statusText = result;
+            updateNotification("Smart View");
+            Diag.log(result);
+            if (JpegLive.requests == 0) {
+                pumping = false;
+                fail(result);
+                return;
+            }
+            while (pumping) {
+                Thread.sleep(400);
+            }
+        } catch (Exception error) {
+            Diag.log("Smart View paró: " + error.getMessage());
+            if (pumping) fail(error.getMessage() == null ? "Smart View no abrió" : error.getMessage());
+            pumping = false;
+        } finally {
+            live.close();
+            images.quit();
+            if (reader != null) reader.close();
+        }
+    }
+
+    private int[] smartSize() {
+        DisplayMetrics metrics = new DisplayMetrics();
+        WindowManager window = (WindowManager) getSystemService(WINDOW_SERVICE);
+        if (window != null) window.getDefaultDisplay().getRealMetrics(metrics);
+        int width = Math.max(metrics.widthPixels, 720);
+        int height = Math.max(metrics.heightPixels, 1280);
+        float scale = 1280f / Math.max(width, height);
+        if (scale > 1f) scale = 1f;
+        int w = Math.max(2, ((int) (width * scale)) / 2 * 2);
+        int h = Math.max(2, ((int) (height * scale)) / 2 * 2);
+        int dpi = metrics.densityDpi > 0 ? metrics.densityDpi : 320;
+        return new int[] {w, h, dpi};
+    }
+
+    private static byte[] jpegOf(Image image) {
+        Image.Plane plane = image.getPlanes()[0];
+        ByteBuffer buffer = plane.getBuffer();
+        int pixelStride = plane.getPixelStride();
+        int rowStride = plane.getRowStride();
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int rowPixels = rowStride / Math.max(pixelStride, 1);
+        Bitmap full = Bitmap.createBitmap(rowPixels, height, Bitmap.Config.ARGB_8888);
+        buffer.rewind();
+        full.copyPixelsFromBuffer(buffer);
+        Bitmap frame = full;
+        if (rowPixels != width) frame = Bitmap.createBitmap(full, 0, 0, width, height);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        frame.compress(Bitmap.CompressFormat.JPEG, 70, out);
+        if (frame != full) frame.recycle();
+        full.recycle();
+        return out.toByteArray();
+    }
+
+    private void openDlna(String control, String picture, LiveHttp server) {
+        try {
+            String ip = LanFinder.lanIpv4();
+            if (ip == null) throw new IOException("no hay IP en la Wi-Fi");
+            if (server == null) throw new IOException("no hay imagen que enviar");
+            if (control == null) throw new IOException("el televisor no publicó control DLNA");
+            String url = "http://" + ip + ":" + server.port() + "/live.ts";
+            statusText = "Pidiendo a la tele que reproduzca…";
+            Diag.log("DLNA TS " + url);
+            Dlna.play(control, url);
+            statusText = "En la tele · " + picture;
+            updateNotification("Compartiendo pantalla");
+        } catch (Exception error) {
+            Log.e(TAG, "dlna", error);
+            Diag.log("DLNA error: " + error.getMessage());
+            if (pumping) fail(error.getMessage() == null ? "La tele rechazó el vídeo" : error.getMessage());
+            pumping = false;
+        }
+    }
+
+    private void openCast(String host, int port, String picture) {
+        try {
+            String ip = LanFinder.lanIpv4();
+            if (ip == null) throw new IOException("no hay IP en la Wi-Fi");
+            if (hls == null) throw new IOException("no hay imagen que enviar");
+            statusText = "Abriendo Cast en " + host + "…";
+            Diag.log("Cast: conectando con " + host + ":" + port);
+            CastChannel channel = new CastChannel();
+            castChannel = channel;
+            channel.open(host, port, "http://" + ip + ":" + hls.port() + "/live.m3u8");
+            Diag.log("Cast: la tele aceptó el vídeo");
+            statusText = "En la tele por Cast · " + picture;
+            updateNotification("Compartiendo pantalla");
+        } catch (Exception error) {
+            Log.e(TAG, "cast", error);
+            String message = error.getMessage() == null ? "" : error.getMessage();
+            Diag.log("Cast paró: " + error.getClass().getSimpleName() + " " + message);
+            boolean closed = message.contains("timed out") || message.contains("timeout")
+                    || message.toLowerCase().contains("refused") || message.contains("EHOSTUNREACH");
+            if (pumping) {
+                fail(closed
+                        ? "Este Fire TV no tiene Google Cast. Activa el modo espejo y conéctalo en la lista Miracast."
+                        : message);
+            }
+            pumping = false;
         }
     }
 

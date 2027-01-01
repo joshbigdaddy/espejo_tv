@@ -49,7 +49,7 @@ function Home() {
             Descargar Espejo TV
           </a>
           <p className="text-sm leading-relaxed text-muted">
-            Versión 1.0.5. Un archivo .apk. Si el móvil lo guarda como .zip, renómbralo a EspejoTV.apk antes de abrirlo.
+            Versión 1.2.1. Un archivo .apk. Si el móvil lo guarda como .zip, renómbralo a EspejoTV.apk antes de abrirlo.
           </p>
         </div>
       </section>

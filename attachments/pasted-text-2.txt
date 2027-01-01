@@ -1,0 +1,84 @@
+Espejo TV 1.1.1
+Móvil: Google Pixel 9
+Android: 17 (API 37)
+Permiso cercanos: sí
+Permiso ubicación: sí
+Ubicación activa: sí
+IP Wi-Fi: 192.168.1.52
+Miracast en lista: 0
+Wi-Fi en lista: 2
+  dlna · [TV] joshua · 192.168.1.42
+  dial · [TV] joshua · 192.168.1.42
+
+Anuncio Miracast: SecurityException
+Búsqueda Miracast activa, modo 2
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar dlna [TV] joshua 192.168.1.42
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+DLNA HLS http://192.168.1.52:47912/live.m3u8
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Búsqueda Miracast activa, modo 1
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar dlna [TV] joshua 192.168.1.42
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0
+Conectar dlna [TV] joshua 192.168.1.42
+Lista Miracast: 0
+Lista Miracast: 0
+DLNA HLS http://192.168.1.52:47912/live.m3u8
+Lista Miracast: 0
+Lista Miracast: 0
+Lista Miracast: 0

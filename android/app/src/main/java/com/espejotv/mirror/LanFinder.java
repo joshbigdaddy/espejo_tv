@@ -1,6 +1,8 @@
 package com.espejotv.mirror;
 
 import android.content.Context;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
 
 import java.io.BufferedReader;
@@ -56,6 +58,8 @@ public final class LanFinder {
     private volatile boolean running;
     private Thread worker;
     private WifiManager.MulticastLock multicast;
+    private NsdManager nsd;
+    private NsdManager.DiscoveryListener castDiscovery;
 
     public LanFinder(Context context, Callback callback) {
         this.context = context.getApplicationContext();
@@ -66,6 +70,7 @@ public final class LanFinder {
         if (running) return;
         running = true;
         holdMulticast();
+        listenCast();
         worker = new Thread(new Runnable() {
             @Override public void run() { loop(); }
         }, "espejo-lan");
@@ -76,6 +81,13 @@ public final class LanFinder {
         running = false;
         if (worker != null) worker.interrupt();
         worker = null;
+        if (nsd != null && castDiscovery != null) {
+            try {
+                nsd.stopServiceDiscovery(castDiscovery);
+            } catch (Exception ignored) {
+            }
+        }
+        castDiscovery = null;
         if (multicast != null && multicast.isHeld()) multicast.release();
         multicast = null;
     }
@@ -104,9 +116,8 @@ public final class LanFinder {
             beacon = null;
         }
         HashSet<String> seen = new HashSet<String>();
-        long nextProbe = System.currentTimeMillis() + 1500;
+        long nextProbe = 0;
         long nextSsdp = 0;
-        boolean probed = false;
         byte[] buf = new byte[512];
         while (running) {
             if (beacon != null) {
@@ -125,8 +136,8 @@ public final class LanFinder {
                 }
             }
             long now = System.currentTimeMillis();
-            if (!probed && now >= nextProbe) {
-                probed = true;
+            if (now >= nextProbe) {
+                nextProbe = now + 20000;
                 probeSubnet(seen);
             }
             if (now >= nextSsdp) {
@@ -259,6 +270,10 @@ public final class LanFinder {
             String host = hostOf(location);
             if (host == null) host = fallbackHost;
             String control = controlUrl(location, xml.toString());
+            if (host != null && castPort(host)) {
+                callback.onHit(new Hit(name, host, 8009, "cast", null));
+                return;
+            }
             if (control != null) {
                 callback.onHit(new Hit(name, host, 0, "dlna", control));
             } else if (host != null && host.length() > 0) {
@@ -344,6 +359,164 @@ public final class LanFinder {
             return fallback;
         } catch (Exception error) {
             return null;
+        }
+    }
+
+    public boolean isRunning() {
+        return running;
+    }
+
+    /** Prueba una IP concreta: receptor Espejo o televisor DLNA de esa dirección. */
+    public Hit lookup(String host, int preferPort) {
+        int[] ports = preferPort > 0 && preferPort != Protocol.DEFAULT_PORT
+                ? new int[] {preferPort, Protocol.DEFAULT_PORT, 47911}
+                : new int[] {Protocol.DEFAULT_PORT, 47911};
+        for (int i = 0; i < ports.length; i++) {
+            if (tcpOpen(host, ports[i])) return new Hit("Espejo TV", host, ports[i], "espejo", null);
+        }
+        if (castPort(host)) return new Hit("Televisor Cast", host, 8009, "cast", null);
+        Hit fromSsdp = ssdpUnicast(host);
+        if (fromSsdp != null) return fromSsdp;
+        String[] urls = new String[] {
+                "http://" + host + ":8008/ssdp/device-desc.xml",
+                "http://" + host + ":7676/smp_4_",
+                "http://" + host + ":7676/smp_2_",
+                "http://" + host + ":8080/description.xml",
+                "http://" + host + ":49152/description.xml",
+                "http://" + host + ":49153/description.xml",
+                "http://" + host + ":9197/dmr",
+                "http://" + host + ":52323/dmr.xml",
+                "http://" + host + ":60000/rootDesc.xml"
+        };
+        for (int i = 0; i < urls.length; i++) {
+            Hit hit = fetch(urls[i], host);
+            if (hit != null) return hit;
+        }
+        return null;
+    }
+
+    private boolean tcpOpen(String host, int port) {
+        Socket socket = null;
+        try {
+            socket = LanRoute.open(context, host, port, 1800);
+            return true;
+        } catch (Exception error) {
+            return false;
+        } finally {
+            if (socket != null) {
+                try {
+                    socket.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    private Hit ssdpUnicast(String host) {
+        DatagramSocket socket = null;
+        try {
+            socket = new DatagramSocket();
+            socket.setSoTimeout(900);
+            String body = "M-SEARCH * HTTP/1.1\r\n"
+                    + "HOST: " + host + ":1900\r\n"
+                    + "MAN: \"ssdp:discover\"\r\n"
+                    + "MX: 1\r\n"
+                    + "ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n";
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            socket.send(new DatagramPacket(bytes, bytes.length, InetAddress.getByName(host), 1900));
+            byte[] buf = new byte[1500];
+            DatagramPacket packet = new DatagramPacket(buf, buf.length);
+            socket.receive(packet);
+            String text = new String(packet.getData(), packet.getOffset(), packet.getLength(), StandardCharsets.UTF_8);
+            String location = header(text, "LOCATION");
+            if (location == null) return null;
+            return fetch(location, host);
+        } catch (Exception error) {
+            return null;
+        } finally {
+            if (socket != null) socket.close();
+        }
+    }
+
+    private Hit fetch(String location, String fallbackHost) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(location).openConnection();
+            connection.setConnectTimeout(1200);
+            connection.setReadTimeout(1200);
+            connection.setRequestProperty("Connection", "close");
+            InputStream in = connection.getInputStream();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            StringBuilder xml = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null && xml.length() < 200_000) xml.append(line).append('\n');
+            reader.close();
+            String name = tag(xml.toString(), "friendlyName");
+            if (name == null || name.length() == 0) name = "Televisor";
+            String found = hostOf(location);
+            if (found == null || found.length() == 0) found = fallbackHost;
+            String control = controlUrl(location, xml.toString());
+            if (found != null && castPort(found)) return new Hit(name, found, 8009, "cast", null);
+            if (control != null) return new Hit(name, found, 0, "dlna", control);
+            if (xml.toString().toLowerCase(Locale.US).contains("dial")) {
+                return new Hit(name, found, 0, "dial", null);
+            }
+            return null;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void listenCast() {
+        try {
+            nsd = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
+            if (nsd == null) return;
+            castDiscovery = new NsdManager.DiscoveryListener() {
+                @Override public void onDiscoveryStarted(String serviceType) {}
+                @Override public void onDiscoveryStopped(String serviceType) {}
+                @Override public void onStartDiscoveryFailed(String serviceType, int errorCode) {}
+                @Override public void onStopDiscoveryFailed(String serviceType, int errorCode) {}
+                @Override public void onServiceLost(NsdServiceInfo serviceInfo) {}
+
+                @Override public void onServiceFound(NsdServiceInfo serviceInfo) {
+                    try {
+                        nsd.resolveService(serviceInfo, new NsdManager.ResolveListener() {
+                            @Override public void onResolveFailed(NsdServiceInfo info, int errorCode) {}
+
+                            @Override public void onServiceResolved(NsdServiceInfo info) {
+                                if (info.getHost() == null) return;
+                                String host = info.getHost().getHostAddress();
+                                if (host == null || isOwnAddress(host)) return;
+                                int port = info.getPort() > 0 ? info.getPort() : 8009;
+                                String name = info.getServiceName();
+                                if (name == null || name.length() == 0) name = "Televisor Cast";
+                                callback.onHit(new Hit(name, host, port, "cast", null));
+                            }
+                        });
+                    } catch (Exception ignored) {
+                    }
+                }
+            };
+            nsd.discoverServices("_googlecast._tcp.", NsdManager.PROTOCOL_DNS_SD, castDiscovery);
+        } catch (Exception ignored) {
+            castDiscovery = null;
+        }
+    }
+
+    private boolean castPort(String host) {
+        Socket socket = new Socket();
+        try {
+            socket.connect(new InetSocketAddress(host, 8009), 350);
+            return true;
+        } catch (Exception error) {
+            return false;
+        } finally {
+            try {
+                socket.close();
+            } catch (Exception ignored) {
+            }
         }
     }
 

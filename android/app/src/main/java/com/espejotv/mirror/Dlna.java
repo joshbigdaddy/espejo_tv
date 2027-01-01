@@ -12,13 +12,22 @@ public final class Dlna {
     private Dlna() {}
 
     public static void play(String controlUrl, String mediaUrl) throws IOException {
+        play(controlUrl, mediaUrl,
+                "http-get:*:video/vnd.dlna.mpeg-tts:DLNA.ORG_PN=AVC_TS_HD_EU;DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000");
+    }
+
+    public static void playHls(String controlUrl, String mediaUrl) throws IOException {
+        play(controlUrl, mediaUrl, "http-get:*:application/vnd.apple.mpegurl:*");
+    }
+
+    private static void play(String controlUrl, String mediaUrl, String protocol) throws IOException {
         String didl = "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" "
                 + "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" "
                 + "xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">"
                 + "<item id=\"0\" parentID=\"-1\" restricted=\"1\">"
                 + "<dc:title>Espejo TV</dc:title>"
                 + "<upnp:class>object.item.videoItem</upnp:class>"
-                + "<res protocolInfo=\"http-get:*:video/mpeg:*\">" + mediaUrl + "</res>"
+                + "<res protocolInfo=\"" + protocol + "\">" + mediaUrl + "</res>"
                 + "</item></DIDL-Lite>";
         String set = envelope("SetAVTransportURI",
                 "<InstanceID>0</InstanceID><CurrentURI>" + xml(mediaUrl) + "</CurrentURI>"
@@ -67,14 +76,18 @@ public final class Dlna {
         out.close();
         int code = connection.getResponseCode();
         InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+        StringBuilder reply = new StringBuilder();
         if (stream != null) {
-            byte[] junk = new byte[256];
+            byte[] junk = new byte[400];
+            int n = stream.read(junk);
+            if (n > 0) reply.append(new String(junk, 0, n, StandardCharsets.UTF_8).replace('\n', ' '));
             while (stream.read(junk) >= 0) {
                 // consume
             }
             stream.close();
         }
         connection.disconnect();
+        Diag.log("DLNA " + code + " " + reply.toString().trim());
         if (code >= 400) throw new IOException("el televisor rechazó la reproducción (" + code + ")");
     }
 }

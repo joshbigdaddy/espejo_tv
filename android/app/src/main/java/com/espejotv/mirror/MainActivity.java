@@ -2,6 +2,9 @@ package com.espejotv.mirror;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -23,6 +26,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -39,6 +43,8 @@ public class MainActivity extends Activity {
     private static final int MODE_TCP = 0;
     private static final int MODE_DLNA = 1;
     private static final int MODE_WFD = 2;
+    private static final int MODE_CAST = 3;
+    private static final int MODE_SMART = 4;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ArrayList<NsdServiceInfo> resolveQueue = new ArrayList<NsdServiceInfo>();
@@ -112,6 +118,7 @@ public class MainActivity extends Activity {
             if (!polling) return;
             refreshStatus();
             refreshNetwork();
+            if (searching) refreshDevices();
             handler.postDelayed(this, 1500);
         }
     };
@@ -154,6 +161,11 @@ public class MainActivity extends Activity {
                     @Override public void run() {
                         peers.clear();
                         peers.addAll(found);
+                        if (found.size() != lastPeerCount) {
+                            lastPeerCount = found.size();
+                            Diag.log("Lista Miracast: " + found.size()
+                                    + (found.isEmpty() ? "" : " " + found.get(0).name));
+                        }
                         refreshDevices();
                     }
                 });
@@ -164,8 +176,12 @@ public class MainActivity extends Activity {
                     @Override public void run() {
                         pendingMode = MODE_WFD;
                         pendingLocal = localIp;
+                        Diag.log("Enlace listo " + sinkIp + ":" + rtspPort + " local " + localIp);
                         statusTitle.setText("Enlace Miracast");
-                        statusDetail.setText("Acepta la captura para enviar la imagen a " + sinkIp);
+                        statusDetail.setText("Android va a pedir permiso para capturar la pantalla.");
+                        pendingHost = sinkIp;
+                        pendingPort = rtspPort;
+                        MiracastService.clearFailed();
                         askCapture(sinkIp, rtspPort);
                     }
                 });
@@ -175,6 +191,17 @@ public class MainActivity extends Activity {
                 handler.post(new Runnable() {
                     @Override public void run() {
                         stickyError = message;
+                        Diag.log("error: " + message);
+                        if (message != null && message.contains("No encuentro la IP")) {
+                            LanFinder.Hit lan = samsungOnLan();
+                            if (lan != null) {
+                                Diag.log("Miracast sin IP en " + lan.host + ". Paso a Smart View");
+                                statusTitle.setText("Smart View");
+                                statusDetail.setText("Este móvil no puede cerrar Miracast. Abro la pantalla por la Wi-Fi.");
+                                connectLan(lan);
+                                return;
+                            }
+                        }
                         warningLine.setVisibility(View.VISIBLE);
                         warningLine.setText(message);
                         statusTitle.setText("Sin conexión");
@@ -233,8 +260,14 @@ public class MainActivity extends Activity {
         findViewById(R.id.btnSystem).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openSystemCast(); }
         });
+        findViewById(R.id.btnShare).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { shareScreen(); }
+        });
         findViewById(R.id.btnScan).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { beginScan(); }
+        });
+        findViewById(R.id.btnDiag).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showDiag(); }
         });
         findViewById(R.id.btnDisconnect).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { disconnectMirror(); }
@@ -333,7 +366,12 @@ public class MainActivity extends Activity {
         lanFinder = new LanFinder(this, new LanFinder.Callback() {
             @Override public void onHit(final LanFinder.Hit hit) {
                 handler.post(new Runnable() {
-                    @Override public void run() { addLanHit(hit); }
+                    @Override public void run() {
+                        addLanHit(hit);
+                        Diag.log("Wi-Fi: " + hit.kind + " " + hit.name + " " + hit.host
+                                + (hit.port > 0 ? ":" + hit.port : ""));
+                        if (finder != null && !"espejo".equals(hit.kind)) finder.offerLan(hit.name, hit.host, false);
+                    }
                 });
             }
             @Override public void onStatus(final String message) {
@@ -383,11 +421,10 @@ public class MainActivity extends Activity {
                 handler.postDelayed(this, 4000);
                 return;
             }
-            if (finder != null) finder.poke();
-            systemMirror.startScan();
-            if (lanFinder != null) lanFinder.start();
-            if (!discovering) startDiscovery();
-            handler.postDelayed(this, 8000);
+            if (finder != null) finder.rescan();
+            if (systemMirror != null) systemMirror.startScan();
+            if (lanFinder != null && !lanFinder.isRunning()) lanFinder.start();
+            handler.postDelayed(this, 4000);
         }
     };
 
@@ -587,9 +624,9 @@ public class MainActivity extends Activity {
         StreamService.statusText = "";
         MiracastService.statusText = "";
         searching = true;
-        systemMirror.startScan();
         if (!discovering) startDiscovery();
         applySearchSettings();
+        if (systemMirror != null) systemMirror.startScan();
         finder.start();
         if (lanFinder != null) lanFinder.start();
         handler.removeCallbacks(rescan);
@@ -616,6 +653,10 @@ public class MainActivity extends Activity {
                 needed.add(Manifest.permission.POST_NOTIFICATIONS);
             }
         }
+        if (Build.VERSION.SDK_INT >= 37
+                && checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") != PackageManager.PERMISSION_GRANTED) {
+            needed.add("android.permission.ACCESS_LOCAL_NETWORK");
+        }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             needed.add(Manifest.permission.ACCESS_FINE_LOCATION);
         }
@@ -631,6 +672,7 @@ public class MainActivity extends Activity {
 
     private void refreshDevices() {
         deviceList.removeAllViews();
+        noteSystem();
         int shown = 0;
         for (int i = 0; i < peers.size(); i++) {
             final MiracastFinder.Peer peer = peers.get(i);
@@ -678,10 +720,12 @@ public class MainActivity extends Activity {
             final LanFinder.Hit hit = lanHits.get(i);
             String detail = "espejo".equals(hit.kind)
                     ? hit.host + ":" + hit.port + " · receptor Espejo TV"
-                    : "dlna".equals(hit.kind)
-                    ? hit.host + " · televisor DLNA de esta Wi-Fi"
-                    : hit.host + " · no acepta imagen directa";
-            String action = "dial".equals(hit.kind) ? "Info" : "Enviar";
+                    : "cast".equals(hit.kind)
+                    ? hit.host + ":" + hit.port + " · Cast"
+                    : peers.isEmpty()
+                    ? hit.host + " · Smart View por la Wi-Fi"
+                    : hit.host + " · Smart View, sin mandar un archivo";
+            String action = "espejo".equals(hit.kind) ? "Enviar" : "cast".equals(hit.kind) ? "Cast" : "Smart View";
             addRow(directList, hit.name, detail, action, new View.OnClickListener() {
                 @Override public void onClick(View v) { connectLan(hit); }
             });
@@ -698,18 +742,107 @@ public class MainActivity extends Activity {
     }
 
     private void connectLan(LanFinder.Hit hit) {
-        if ("dial".equals(hit.kind)) {
-            toast(hit.name + " está en la red, pero no recibe la imagen. Instala Espejo TV en el televisor o usa su IP de receptor.");
+        Diag.log("Conectar " + hit.kind + " " + hit.name + " " + hit.host);
+        if ("cast".equals(hit.kind)) {
+            pendingMode = MODE_CAST;
+            pendingControl = null;
+            statusTitle.setText("Cast");
+            statusDetail.setText(hit.name + " · la pantalla irá por Cast. Acepta la captura.");
+            askCapture(hit.host, hit.port > 0 ? hit.port : 8009);
             return;
         }
-        if ("dlna".equals(hit.kind)) {
-            pendingMode = MODE_DLNA;
-            pendingControl = hit.control;
-            askCapture(hit.host, 47911);
+        if ("dlna".equals(hit.kind) || "dial".equals(hit.kind)) {
+            pendingMode = MODE_SMART;
+            pendingControl = null;
+            statusTitle.setText("Smart View");
+            statusDetail.setText(hit.name + " · abro Smart View por la Wi-Fi. Si la tele pregunta, pulsa Permitir.");
+            askCapture(hit.host, 8001);
+            return;
+        }
+        if (!"espejo".equals(hit.kind)) {
+            MiracastFinder.Peer peer = matchPeer(hit.name);
+            if (peer == null && peers.size() == 1) peer = peers.get(0);
+            if (peer != null) {
+                sharePeer = peer;
+                connectPeer(peer);
+                return;
+            }
+            statusTitle.setText("Fire TV");
+            statusDetail.setText(hit.name + " en modo espejo habla Miracast. Busco su dirección y conecto. Si falla, pulsa Diagnóstico y pega el texto.");
+            if (finder != null) finder.offerLan(hit.name, hit.host, true);
             return;
         }
         pendingMode = MODE_TCP;
         askCapture(hit.host, hit.port);
+    }
+
+    private LanFinder.Hit samsungOnLan() {
+        LanFinder.Hit found = null;
+        for (int i = 0; i < lanHits.size(); i++) {
+            LanFinder.Hit hit = lanHits.get(i);
+            if (!"dlna".equals(hit.kind) && !"dial".equals(hit.kind)) continue;
+            if (found == null || "dlna".equals(hit.kind)) found = hit;
+        }
+        return found;
+    }
+
+    private void showDiag() {
+        StringBuilder body = new StringBuilder();
+        body.append(Diag.device(this));
+        body.append("Miracast en lista: ").append(peers.size()).append('\n');
+        for (int i = 0; i < peers.size(); i++) {
+            MiracastFinder.Peer peer = peers.get(i);
+            body.append("  ").append(peer.name).append(" · ").append(peer.address).append(" · ").append(peer.detail).append('\n');
+        }
+        body.append("Wi-Fi en lista: ").append(lanHits.size()).append('\n');
+        for (int i = 0; i < lanHits.size(); i++) {
+            LanFinder.Hit hit = lanHits.get(i);
+            body.append("  ").append(hit.kind).append(" · ").append(hit.name).append(" · ").append(hit.host);
+            if (hit.port > 0) body.append(':').append(hit.port);
+            body.append('\n');
+        }
+        body.append('\n').append(Diag.text());
+        final String report = body.toString();
+        ScrollView scroll = new ScrollView(this);
+        TextView text = new TextView(this);
+        text.setText(report);
+        text.setTextIsSelectable(true);
+        text.setTextSize(13);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        text.setPadding(pad, pad, pad, pad);
+        scroll.addView(text);
+        new AlertDialog.Builder(this)
+                .setTitle("Diagnóstico")
+                .setView(scroll)
+                .setPositiveButton("Copiar", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (clipboard != null) {
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Espejo TV", report));
+                            toast("Copiado. Pégalo en el chat.");
+                        }
+                    }
+                })
+                .setNegativeButton("Cerrar", null)
+                .show();
+    }
+
+    private MiracastFinder.Peer matchPeer(String name) {
+        MiracastFinder.Peer only = null;
+        int mirrors = 0;
+        String want = name == null ? "" : name.toLowerCase();
+        for (int i = 0; i < peers.size(); i++) {
+            MiracastFinder.Peer peer = peers.get(i);
+            String have = peer.name == null ? "" : peer.name.toLowerCase();
+            if (have.length() > 0 && want.length() > 0 && (want.contains(have) || have.contains(want))) return peer;
+            if (peer.miracast) {
+                mirrors++;
+                only = peer;
+            }
+        }
+        if (mirrors == 1) return only;
+        if (peers.size() == 1) return peers.get(0);
+        return null;
     }
 
     private void addRow(LinearLayout parent, String name, String detail, String action, View.OnClickListener click) {
@@ -732,27 +865,76 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    private MiracastFinder.Peer sharePeer;
+    private String lastSnap = "";
+    private int lastPeerCount = -1;
+
+    private void shareScreen() {
+        Diag.log("Pulsado compartir pantalla");
+        noteSystem();
+        if (pendingMode == MODE_WFD && pendingHost != null && looksLikeIpv4(pendingHost) && !MiracastService.failed()) {
+            statusDetail.setText("Enlace listo. Acepta la captura de pantalla.");
+            askCapture(pendingHost, pendingPort > 0 ? pendingPort : 7236);
+            return;
+        }
+        if (!peers.isEmpty()) {
+            sharePeer = peers.get(0);
+            Diag.log("Compartir usa " + sharePeer.name);
+            pendingHost = null;
+            pendingMode = MODE_WFD;
+            connectPeer(sharePeer);
+            return;
+        }
+        if (sharePeer != null && finder != null) {
+            pendingMode = MODE_WFD;
+            pendingHost = null;
+            statusTitle.setText("Compartir pantalla");
+            statusDetail.setText("Busco la IP de " + sharePeer.name + ".");
+            finder.prepareShare(sharePeer);
+            return;
+        }
+        toast("Todavía no hay una tele Miracast. Espera a que salga arriba y pulsa otra vez.");
+    }
+
+    private void noteSystem() {
+        if (systemMirror == null) return;
+        SystemMirror.Snapshot snap = systemMirror.snapshot();
+        StringBuilder line = new StringBuilder();
+        line.append("sistema feature=").append(snap.featureState)
+                .append(" scan=").append(snap.scanState)
+                .append(" activo=").append(snap.activeState)
+                .append(" ").append(snap.activeName == null ? "-" : snap.activeName)
+                .append(" ").append(snap.activeAddress == null ? "-" : snap.activeAddress)
+                .append(" n=").append(snap.devices.size());
+        if (snap.blockedReason != null) line.append(" ").append(snap.blockedReason);
+        for (int i = 0; i < snap.devices.size(); i++) {
+            line.append(" | ").append(snap.devices.get(i).name).append(' ').append(snap.devices.get(i).address);
+        }
+        String text = line.toString();
+        if (!text.equals(lastSnap)) {
+            lastSnap = text;
+            Diag.log(text);
+        }
+    }
+
     private void connectPeer(MiracastFinder.Peer peer) {
         handler.removeCallbacks(rescan);
         finder.connect(peer);
-        statusTitle.setText("Conectando Miracast");
-        statusDetail.setText(peer.name + " · enlace Wi-Fi Direct. Acepta la invitación en la tele si sale.");
+        sharePeer = peer;
+        statusTitle.setText("Tele elegida");
+        statusDetail.setText(peer.name + " · cuando la tele confirme la conexión, pulsa «Compartir pantalla».");
         toast("Conectando con " + peer.name);
     }
 
     private void connectWfd(SystemMirror.WfdDevice device) {
+        Diag.log("Conectar sistema " + device.name + " " + device.address);
         boolean ok = systemMirror.connect(device.address);
-        if (ok) {
-            toast("Conectando con " + device.name + "…");
-            statusTitle.setText("Conectando");
-            statusDetail.setText(device.name);
-        } else {
-            toast("Este Android no abre la sesión Miracast desde la app. Sigo por Wi-Fi Direct.");
-            MiracastFinder.Peer peer = new MiracastFinder.Peer(device.name, device.address, "Miracast del sistema", true, 7236);
-            finder.connect(peer);
-            statusTitle.setText("Conectando Miracast");
-            statusDetail.setText(device.name + " · enlace Wi-Fi Direct.");
-        }
+        Diag.log("connectWifiDisplay=" + ok);
+        sharePeer = new MiracastFinder.Peer(device.name, device.address, "Miracast del sistema", true, 7236);
+        if (finder != null) finder.connect(sharePeer);
+        statusTitle.setText("Tele elegida");
+        statusDetail.setText(device.name + " · cuando la tele confirme, pulsa «Compartir pantalla».");
+        toast("Tele elegida. Luego pulsa Compartir pantalla.");
     }
 
     private void connectRoute(MediaRouter.RouteInfo route) {
@@ -927,7 +1109,16 @@ public class MainActivity extends Activity {
     }
 
     private void connectTypedIp() {
+        if (Build.VERSION.SDK_INT >= 37
+                && checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") != PackageManager.PERMISSION_GRANTED) {
+            requestScanPermission();
+            toast("Android 17 pide permiso de red local para llegar al televisor.");
+            return;
+        }
         String raw = ipInput.getText().toString().trim();
+        raw = raw.replace("http://", "").replace("https://", "").replace(" ", "");
+        int slash = raw.indexOf('/');
+        if (slash > 0) raw = raw.substring(0, slash);
         int port = Protocol.DEFAULT_PORT;
         String portText = portInput.getText().toString().trim();
         if (portText.length() > 0) {
@@ -945,48 +1136,65 @@ public class MainActivity extends Activity {
             }
         }
         if (!looksLikeIpv4(raw) || port < 1 || port > 65535) {
-            toast("Escribe la IP del receptor, por ejemplo 192.168.1.23 o 192.168.1.23:47910");
+            toast("Escribe la IP del televisor, por ejemplo 192.168.1.23");
+            ipStatus.setText("La IP tiene que ser cuatro números, como 192.168.1.23. El puerto va en el campo de abajo (47910 si es Espejo TV).");
             return;
         }
         final String host = raw;
         final int portFinal = port;
         statusTitle.setText("Comprobando IP");
-        statusDetail.setText("Probando " + host + ":" + portFinal + " por la Wi-Fi…");
-        ipStatus.setText("Probando " + host + ":" + portFinal + "…");
+        statusDetail.setText("Probando " + host + " por la Wi-Fi…");
+        ipStatus.setText("Probando receptor Espejo en " + host + ":" + portFinal + " y, si no responde, el DLNA de esa tele.");
         new Thread(new Runnable() {
             @Override public void run() {
-                String error = null;
-                Socket socket = null;
-                try {
-                    socket = LanRoute.open(MainActivity.this, host, portFinal, 2500);
-                } catch (Exception failure) {
-                    error = ipError(failure, host, portFinal);
-                } finally {
-                    if (socket != null) {
-                        try {
-                            socket.close();
-                        } catch (Exception ignored) {
-                        }
-                    }
-                }
-                final String problem = error;
+                final LanFinder.Hit hit = lanFinder == null ? null : lanFinder.lookup(host, portFinal);
                 handler.post(new Runnable() {
                     @Override public void run() {
-                        if (problem != null) {
+                        if (hit == null) {
+                            MiracastFinder.Peer peer = matchPeer(null);
+                            if (peer != null) {
+                                ipStatus.setText("Esa IP no tiene el receptor. El modo espejo es Miracast: conecto con " + peer.name);
+                                connectPeer(peer);
+                                return;
+                            }
+                            if (finder != null) finder.rescan();
+                            String problem = "Nada escucha en " + host + ". El modo espejo del Fire TV y de Samsung no abre un puerto. Déjalo en Screen Mirroring y pulsa Buscar: saldrá arriba. La IP solo vale si en la tele está Espejo TV abierto como receptor.";
                             stickyError = problem;
                             warningLine.setVisibility(View.VISIBLE);
                             warningLine.setText(problem);
                             statusTitle.setText("Sin conexión");
                             statusDetail.setText(problem);
                             ipStatus.setText(problem);
+                            toast("Esa IP no acepta imagen");
+                            return;
+                        }
+                        if ("cast".equals(hit.kind)) {
+                            pendingMode = MODE_CAST;
+                            pendingControl = null;
+                            ipStatus.setText(hit.name + " · Cast en " + host + ". Acepta la captura.");
+                            askCapture(hit.host, hit.port > 0 ? hit.port : 8009);
+                            return;
+                        }
+                        if ("dial".equals(hit.kind)) {
+                            String problem = hit.name + " está en " + host + ", pero no reproduce por DLNA. Instala Espejo TV en el televisor y usa el modo receptor.";
+                            stickyError = problem;
+                            ipStatus.setText(problem);
+                            statusDetail.setText(problem);
                             toast(problem);
                             return;
                         }
                         stickyError = null;
-                        ipStatus.setText("El puerto " + host + ":" + portFinal + " responde. Acepta la captura de pantalla.");
+                        if ("dlna".equals(hit.kind)) {
+                            pendingMode = MODE_DLNA;
+                            pendingControl = hit.control;
+                            ipStatus.setText(hit.name + " · DLNA en " + host + ". Acepta la captura.");
+                            askCapture(host, 47911);
+                            return;
+                        }
                         pendingMode = MODE_TCP;
                         pendingControl = null;
-                        askCapture(host, portFinal);
+                        ipStatus.setText("Receptor en " + hit.host + ":" + hit.port + ". Acepta la captura de pantalla.");
+                        askCapture(hit.host, hit.port);
                     }
                 });
             }
@@ -1025,18 +1233,26 @@ public class MainActivity extends Activity {
     private void askCapture(String host, int port) {
         pendingHost = host;
         pendingPort = port;
+        Diag.log("Pidiendo captura " + host + ":" + port + " modo " + pendingMode);
         MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         if (manager == null) {
+            Diag.log("Sin MediaProjection");
             toast("Este Android no permite capturar la pantalla.");
             return;
         }
-        startActivityForResult(manager.createScreenCaptureIntent(), REQ_CAPTURE);
+        try {
+            startActivityForResult(manager.createScreenCaptureIntent(), REQ_CAPTURE);
+        } catch (Exception error) {
+            Diag.log("Captura no abierta: " + error.getMessage());
+            toast("Android no abrió el permiso de captura.");
+        }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQ_CAPTURE) return;
+        Diag.log(resultCode == RESULT_OK ? "Captura aceptada" : "Captura cancelada (" + resultCode + ")");
         if (resultCode != RESULT_OK || data == null || pendingHost == null) {
             toast("Captura cancelada.");
             return;
@@ -1070,7 +1286,11 @@ public class MainActivity extends Activity {
         service.putExtra(StreamService.EXTRA_HOST, pendingHost);
         service.putExtra(StreamService.EXTRA_PORT, pendingPort);
         service.putExtra(StreamService.EXTRA_NITIDO, high && longSide() >= 1600);
-        service.putExtra(StreamService.EXTRA_MODE, pendingMode == MODE_DLNA ? StreamService.MODE_DLNA : StreamService.MODE_TCP);
+        String mode = StreamService.MODE_TCP;
+        if (pendingMode == MODE_DLNA) mode = StreamService.MODE_DLNA;
+        else if (pendingMode == MODE_CAST) mode = StreamService.MODE_CAST;
+        else if (pendingMode == MODE_SMART) mode = StreamService.MODE_SMART;
+        service.putExtra(StreamService.EXTRA_MODE, mode);
         service.putExtra(StreamService.EXTRA_CONTROL, pendingControl);
         service.putExtra(StreamService.EXTRA_LONG, longSide());
         service.putExtra(StreamService.EXTRA_BITRATE, bitrate());

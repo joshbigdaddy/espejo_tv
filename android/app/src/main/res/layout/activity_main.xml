@@ -79,6 +79,12 @@
                 android:textColor="@color/warn"
                 android:textSize="13sp"
                 android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btnShare"
+                style="@style/BtnPrimary"
+                android:layout_marginTop="12dp"
+                android:text="Compartir pantalla" />
         </LinearLayout>
 
         <TextView
@@ -89,6 +95,7 @@
             android:background="@drawable/bg_card"
             android:lineSpacingExtra="3dp"
             android:padding="16dp"
+            android:text="Configuración en uso\nResolución: 1080p (lado largo 1920 px)\nBitrate: 14 Mb/s constantes\nFotogramas: 30 fps\nFotograma clave: cada 1 s\nPerfil H.264: High\nBaja latencia: sí, sin fotogramas B\nRango de color: completo\nBúsqueda continua: sí, se repite sola\nEquipos sin marca Miracast: sí\nPreferir 5 GHz al enlazar: sí"
             android:textColor="@color/fg"
             android:textSize="14sp" />
 
@@ -118,6 +125,11 @@
             android:id="@+id/btnSystem"
             style="@style/BtnSecondary"
             android:text="Google Cast del sistema (no es Miracast)" />
+
+        <Button
+            android:id="@+id/btnDiag"
+            style="@style/BtnSecondary"
+            android:text="Diagnóstico para copiar" />
 
         <LinearLayout
             android:id="@+id/deviceList"
@@ -158,65 +170,27 @@
             style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Estos valores se guardan y se usan al compartir, tanto por IP como por Miracast. El recuadro de arriba es lo que está activo ahora." />
-
-        <Switch
-            android:id="@+id/switchPlain"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:minHeight="48dp"
-            android:text="Mostrar también equipos Wi-Fi Direct sin marca Miracast"
-            android:textColor="@color/fg"
-            android:textSize="15sp"
-            android:thumbTint="@color/primary"
-            android:trackTint="@color/line" />
-
-        <Switch
-            android:id="@+id/switchKeep"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Seguir buscando mientras esta pantalla está abierta"
-            android:textColor="@color/fg"
-            android:textSize="15sp"
-            android:thumbTint="@color/primary"
-            android:trackTint="@color/line" />
-
-        <Switch
-            android:id="@+id/switchFive"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="Buscar también en canales de 5 GHz"
-            android:textColor="@color/fg"
-            android:textSize="15sp"
-            android:thumbTint="@color/primary"
-            android:trackTint="@color/line" />
-
-        <TextView
-            style="@style/BodyText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="La lista de arriba es Wi-Fi Direct, el protocolo de Miracast. Google Cast queda aparte y no sustituye esa búsqueda. La tele tiene que estar en Screen Mirroring o recepción Miracast." />
-
-        <TextView
-            style="@style/SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Fire TV, Android TV y teles de la misma Wi-Fi" />
-
-        <TextView
-            style="@style/BodyText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="La búsqueda lista receptores Espejo TV y teles DLNA de esta red, como las apps de duplicar pantalla. En el Fire TV abre esta app como televisor. Si no sale sola, escribe su IP." />
+            android:text="Estos son los valores que se envían. Toca uno para marcarlo: se guarda y se usa en Miracast y en la conexión por IP." />
 
         <TextView
             style="@style/SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Valores de imagen" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Resolución, bitrate, fotogramas, clave y perfil. El botón marcado es el valor guardado." />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Resolución"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -392,6 +366,59 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp" />
 
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Búsqueda" />
+
+        <Switch
+            android:id="@+id/switchPlain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="Mostrar también equipos Wi-Fi Direct sin marca Miracast"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <Switch
+            android:id="@+id/switchKeep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Seguir buscando mientras esta pantalla está abierta"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <Switch
+            android:id="@+id/switchFive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Preferir 5 GHz al enlazar"
+            android:textColor="@color/fg"
+            android:textSize="15sp"
+            android:thumbTint="@color/primary"
+            android:trackTint="@color/line" />
+
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fire TV, Android TV y teles de la misma Wi-Fi" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="La búsqueda lista receptores Espejo TV y teles DLNA de esta red, como las apps de duplicar pantalla. En el Fire TV abre esta app como televisor. Si no sale sola, escribe su IP." />
+
         <LinearLayout
             android:id="@+id/directList"
             android:layout_width="match_parent"
@@ -465,6 +492,6 @@
             style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Misma cobertura Wi-Fi, mejor en 5 GHz, VPN apagada. La tele tiene que estar en Screen Mirroring o recepción Miracast. Si el móvil es un Pixel y la tele aparece pero no llega la imagen, Android no inicia la sesión de vídeo: usa la transmisión directa a un Fire TV con esta app." />
+            android:text="La Samsung UE50TU7095 no tiene Google Cast: se le manda la pantalla como vídeo de la misma Wi-Fi. El Fire TV en modo espejo es Miracast. Si no entra, pulsa Diagnóstico y pega el texto." />
     </LinearLayout>
 </ScrollView>

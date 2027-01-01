@@ -1,0 +1,153 @@
+Espejo TV 1.1.9
+Móvil: Google Pixel 9
+Android: 17 (API 37)
+Permiso cercanos: sí
+Permiso ubicación: sí
+Ubicación activa: sí
+IP Wi-Fi: 192.168.1.52
+Miracast en lista: 1
+  [TV] joshua · 82:8a:bd:43:ab:38 · Miracast · conectado
+Wi-Fi en lista: 3
+  cast · 3ᵉʳ FireTVStick de Joshua · 192.168.1.34:8009
+  dial · [TV] joshua · 192.168.1.42
+  dlna · [TV] joshua · 192.168.1.42
+
+Anuncio Miracast: SecurityException
+sistema feature=0 scan=0 activo=0 - - n=0
+Estado del enlace: UNKNOWN
+Búsqueda Miracast activa, modo 2
+Lista Miracast: 0
+Wi-Fi: cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34:8009
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+3ᵉʳ FireTVStick de Joshua 192.168.1.34 sin MAC en ARP y sin puerto 7236
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+Conectar dial [TV] joshua 192.168.1.42
+Pidiendo captura 192.168.1.42:8001 modo 4
+Captura aceptada
+Envío smart hacia 192.168.1.42:8001
+Smart View página http://192.168.1.52:44957/
+Smart View info {"device":{"FrameTVSupport":"false","GamePadSupport":"true","ImeSyncedSupport":"true","Language":"es_ES","OS":"Tizen","PowerState":"on","TokenAuthSupport":"true","VoiceSupport":"false","WallScreenRatio":"0","WallService":"false","countryCod
+Smart View canal: 
+Smart View apps: 
+Smart View usaré la app org.tizen.browser
+Smart View envío 1 {"method":"ms.channel.emit","params":{"event":"ed.apps.launch","to":"host","data":{"appId":"org.tizen.browser","action_type":"NATIVE_LAUNCH","metaTag":"http://192.168.1.52:44957/"}}}
+Smart View respuesta 1: vacía
+Smart View envío 2 {"method":"ms.channel.emit","params":{"event":"ed.apps.launch","to":"host","data":{"appId":"org.tizen.browser","action_type":"DEEP_LINK","metaTag":"http://192.168.1.52:44957/"}}}
+Smart View respuesta 2: vacía
+Smart View envío 3 {"method":"ms.channel.emit","params":{"event":"ed.apps.launch","to":"host","data":"{\"appId\":\"org.tizen.browser\",\"action_type\":\"NATIVE_LAUNCH\",\"metaTag\":\"http://192.168.1.52:44957/\"}"}}
+Smart View respuesta 3: vacía
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Smart View REST: SocketTimeoutException Read timed out
+Smart View más: {"data":{"clients":[{"attributes":{"name":"RXNwZWpvIFRW"},"connectTime":1798798528940,"deviceName":"RXNwZWpvIFRW","id":"7876788f-d6e9-42ed-8927-17361bf01ef2","isHost":false}],"id":"7876788f-d6e9-42ed-8927-17361bf01ef2","token":"89816718"},"event":"ms.channel.connect"} 
+La tele abrió el canal y no pidió la página. App org.tizen.browser. URL http://192.168.1.52:44957/
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Anuncio Miracast: SecurityException
+Búsqueda Miracast activa, modo 0
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Wi-Fi: cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34:8009
+3ᵉʳ FireTVStick de Joshua 192.168.1.34 sin MAC en ARP y sin puerto 7236
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+Conectar cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34
+Pidiendo captura 192.168.1.34:8009 modo 3
+Captura cancelada (0)
+Conectar dlna [TV] joshua 192.168.1.42
+Pidiendo captura 192.168.1.42:8001 modo 4
+Captura aceptada
+Envío smart hacia 192.168.1.42:8001
+Smart View página http://192.168.1.52:39315/
+Smart View info {"device":{"FrameTVSupport":"false","GamePadSupport":"true","ImeSyncedSupport":"true","Language":"es_ES","OS":"Tizen","PowerState":"on","TokenAuthSupport":"true","VoiceSupport":"false","WallScreenRatio":"0","WallService":"false","countryCod
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Smart View canal: 
+Smart View apps: 
+Smart View usaré la app org.tizen.browser
+Smart View envío 1 {"method":"ms.channel.emit","params":{"event":"ed.apps.launch","to":"host","data":{"appId":"org.tizen.browser","action_type":"NATIVE_LAUNCH","metaTag":"http://192.168.1.52:39315/"}}}
+Smart View respuesta 1: vacía
+Smart View envío 2 {"method":"ms.channel.emit","params":{"event":"ed.apps.launch","to":"host","data":{"appId":"org.tizen.browser","action_type":"DEEP_LINK","metaTag":"http://192.168.1.52:39315/"}}}
+Smart View respuesta 2: vacía
+Smart View envío 3 {"method":"ms.channel.emit","params":{"event":"ed.apps.launch","to":"host","data":"{\"appId\":\"org.tizen.browser\",\"action_type\":\"NATIVE_LAUNCH\",\"metaTag\":\"http://192.168.1.52:39315/\"}"}}
+Smart View respuesta 3: vacía
+Smart View REST: SocketTimeoutException Read timed out
+Smart View más: {"data":{"clients":[{"attributes":{"name":"RXNwZWpvIFRW"},"connectTime":1798798583195,"deviceName":"RXNwZWpvIFRW","id":"2f587ead-1a40-49ac-a21f-33d75169be73","isHost":false}],"id":"2f587ead-1a40-49ac-a21f-33d75169be73","token":"56710453"},"event":"ms.channel.connect"} 
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+La tele abrió el canal y no pidió la página. App org.tizen.browser. URL http://192.168.1.52:39315/
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+Cambio búsqueda a modo 0
+Búsqueda Miracast activa, modo 0
+Cambio búsqueda a modo 2
+Búsqueda Miracast activa, modo 2
+Anuncio Miracast: SecurityException
+Estado del enlace: UNKNOWN
+Búsqueda Miracast activa, modo 2
+Wi-Fi: dial [TV] joshua 192.168.1.42
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+Lista Miracast: 1 [TV] joshua
+Wi-Fi: dlna [TV] joshua 192.168.1.42
+Wi-Fi: cast 3ᵉʳ FireTVStick de Joshua 192.168.1.34:8009
+[TV] joshua 192.168.1.42 sin MAC en ARP y sin puerto 7236
+3ᵉʳ FireTVStick de Joshua 192.168.1.34 sin MAC en ARP y sin puerto 7236
+Conecto [TV] joshua 82:8a:bd:43:ab:38 Miracast · disponible
+Petición enviada a [TV] joshua
+Estado del enlace: CONNECTING
+Estado del enlace: CONNECTED
+Estado del enlace: CONNECTED
+Grupo owner=true local=192.168.49.1 clientes=0 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Pulsado compartir pantalla
+Compartir usa [TV] joshua
+Sigo esperando a [TV] joshua. No reinicio la invitación.
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Pulsado compartir pantalla
+Compartir usa [TV] joshua
+Sigo esperando a [TV] joshua. No reinicio la invitación.
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+Cliente [TV] joshua 82:8a:bd:43:ab:38 estado 1
+Grupo owner=true local=192.168.49.1 clientes=1 vecinos=arp-error /proc/net/arp: open failed: EACCES (Permission denied) 
+error: No encuentro la IP del televisor. este móvil es el grupo 192.168.49.1. Hay 1 equipos en el grupo, pero no responden en el puerto Miracast. Acepta la invitación en la tele y reintenta.
+Estado del enlace: DISCONNECTED
+Búsqueda Miracast activa, modo 2
+Pulsado compartir pantalla
+Compartir usa [TV] joshua
+Conecto [TV] joshua 82:8a:bd:43:ab:38 Miracast · conectado
+La tele ya está invitada. Espero el enlace sin cancelarlo.

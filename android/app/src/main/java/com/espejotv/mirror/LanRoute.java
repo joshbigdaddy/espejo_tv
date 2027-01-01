@@ -19,40 +19,59 @@ public final class LanRoute {
     private LanRoute() {}
 
     public static Socket open(Context context, String host, int port, int timeoutMs) throws IOException {
+        InetAddress address = literal(host);
         IOException boundFailure = null;
         Network match = networkFor(context, host);
         if (match != null) {
-            Socket socket = null;
+            Socket socket = new Socket();
             try {
-                socket = match.getSocketFactory().createSocket();
+                match.bindSocket(socket);
                 socket.setTcpNoDelay(true);
-                socket.connect(new InetSocketAddress(host, port), timeoutMs);
+                socket.connect(new InetSocketAddress(address, port), timeoutMs);
                 return socket;
             } catch (IOException error) {
                 boundFailure = error;
-                if (socket != null) {
-                    try {
-                        socket.close();
-                    } catch (Exception ignored) {
-                    }
+                try {
+                    socket.close();
+                } catch (Exception ignored) {
                 }
             }
         }
         Socket plain = new Socket();
         try {
             plain.setTcpNoDelay(true);
-            plain.connect(new InetSocketAddress(host, port), timeoutMs);
+            plain.connect(new InetSocketAddress(address, port), timeoutMs);
             return plain;
         } catch (IOException error) {
             try {
                 plain.close();
             } catch (Exception ignored) {
             }
-            if (boundFailure != null && (error.getMessage() == null || error.getMessage().length() == 0)) {
-                throw boundFailure;
-            }
+            if (boundFailure != null) throw boundFailure;
             throw error;
         }
+    }
+
+    private static InetAddress literal(String host) throws IOException {
+        String[] parts = host.split("\\.");
+        if (parts.length == 4) {
+            try {
+                byte[] raw = new byte[] {
+                        (byte) Integer.parseInt(parts[0]),
+                        (byte) Integer.parseInt(parts[1]),
+                        (byte) Integer.parseInt(parts[2]),
+                        (byte) Integer.parseInt(parts[3])
+                };
+                boolean numeric = true;
+                for (int i = 0; i < 4; i++) {
+                    int n = Integer.parseInt(parts[i]);
+                    if (n < 0 || n > 255) numeric = false;
+                }
+                if (numeric) return InetAddress.getByAddress(raw);
+            } catch (Exception ignored) {
+            }
+        }
+        return InetAddress.getByName(host);
     }
 
     public static Network networkFor(Context context, String host) {
